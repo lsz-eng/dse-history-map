@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>1871–1945 一二戰互動平面歷史地圖與時間線</title>
+<style>
+  :root { --navy:#1b365d; --ocean:#d8eef9; --coast:#3567a2; --land-base:#fbf7dc; --panel-bg:#ffffff; --text-main:#1e293b; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100vh; height:100dvh; overflow:hidden; overscroll-behavior:none; font-family:"PingFang HK","Microsoft JhengHei","Noto Sans TC",-apple-system,BlinkMacSystemFont,sans-serif; background:#f1f5f9; color:var(--text-main); display:flex; flex-direction:column; }
+  header { background:linear-gradient(90deg,#13294b 0%,#1e4273 100%); color:#fff; padding:8px 14px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; box-shadow:0 2px 8px rgba(0,0,0,0.18); z-index:20; flex-shrink:0; }
+  .brand { display:flex; align-items:center; gap:9px; }
+  .brand-badge { background:#fbbf24; color:#13294b; font-weight:800; font-size:11.5px; padding:3px 8px; border-radius:5px; letter-spacing:0.4px; }
+  .brand h1 { font-size:15px; font-weight:700; letter-spacing:0.2px; }
+  .top-controls { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .search-wrap { position:relative; display:flex; align-items:center; }
+  .search-wrap input { width:205px; min-height:32px; padding:5px 26px 5px 10px; border-radius:6px; border:1px solid rgba(255,255,255,0.3); background:rgba(255,255,255,0.96); color:#0f172a; font-size:12.5px; outline:none; }
+  .search-wrap input:focus { border-color:#fbbf24; box-shadow:0 0 0 2px rgba(251,191,36,0.35); }
+  .clear-btn { position:absolute; right:5px; background:none; border:none; color:#64748b; cursor:pointer; font-size:14px; padding:4px; display:none; }
+  select.filter-sel, button.ui-btn { min-height:32px; padding:5px 10px; border-radius:6px; border:1px solid rgba(255,255,255,0.28); background:rgba(255,255,255,0.14); color:#fff; font-size:12px; font-weight:600; cursor:pointer; transition:background 0.15s; }
+  select.filter-sel option { color:#0f172a; background:#fff; }
+  button.ui-btn:hover, select.filter-sel:hover { background:rgba(255,255,255,0.26); }
+  button.ui-btn.active { background:#fbbf24; color:#13294b; border-color:#fbbf24; }
+  .workspace { flex:1; display:grid; grid-template-columns:1fr 370px; min-height:0; position:relative; }
+  @media (max-width:767px) { .workspace { grid-template-columns:1fr; grid-template-rows:53% 47%; } .search-wrap input { width:155px; } }
+  .map-stage { position:relative; background:var(--ocean); border-right:2px solid #94a3b8; overflow:hidden; user-select:none; -webkit-user-select:none; touch-action:none; }
+  #map-svg { width:100%; height:100%; display:block; cursor:grab; touch-action:none; }
+  #map-svg.dragging { cursor:grabbing; }
+  .era-bar { position:absolute; top:9px; left:10px; right:52px; display:flex; align-items:center; gap:5px; flex-wrap:wrap; z-index:10; pointer-events:none; }
+  .era-chip { pointer-events:auto; min-height:30px; background:rgba(255,255,255,0.94); border:1.5px solid #476b9e; color:#1b365d; padding:4px 9px; border-radius:5px; font-size:11.5px; font-weight:700; cursor:pointer; box-shadow:0 2px 5px rgba(0,0,0,0.12); }
+  .era-chip:hover { background:#eff6ff; }
+  .era-chip.active { background:#1b365d; color:#fff; border-color:#0f2342; }
+  .map-title-banner { position:absolute; top:46px; left:10px; background:rgba(255,255,255,0.93); border:1.5px solid #2b547e; border-left:5px solid #166534; padding:4px 10px; border-radius:4px; font-size:11.5px; font-weight:800; color:#0f3d24; box-shadow:0 2px 6px rgba(0,0,0,0.1); z-index:9; pointer-events:none; }
+  .map-status-pill { position:absolute; bottom:10px; right:10px; background:rgba(255,255,255,0.9); border:1px solid #94a3b8; color:#334155; padding:3px 8px; border-radius:4px; font-size:11px; font-weight:600; z-index:9; pointer-events:none; }
+  .zoom-box { position:absolute; top:10px; right:10px; display:flex; flex-direction:column; gap:5px; z-index:10; }
+  .zoom-btn { width:36px; height:36px; background:rgba(255,255,255,0.96); border:1.5px solid #476b9e; border-radius:6px; font-size:17px; font-weight:800; color:#1b365d; cursor:pointer; box-shadow:0 2px 5px rgba(0,0,0,0.14); display:flex; align-items:center; justify-content:center; }
+  .zoom-btn:active, .zoom-btn:hover { background:#dbeafe; }
+  .map-legend { position:absolute; bottom:10px; left:10px; background:rgba(255,255,255,0.95); border:1.8px solid #3b6ea8; padding:7px 10px; border-radius:4px; box-shadow:0 3px 10px rgba(0,0,0,0.14); z-index:10; max-width:245px; font-size:11px; pointer-events:none; }
+  .map-legend h4 { font-size:11.5px; font-weight:800; color:#1b365d; margin-bottom:4px; border-bottom:1px solid #cbd5e1; padding-bottom:2px; }
+  .legend-row { display:flex; align-items:center; gap:6px; margin:3px 0; color:#1e293b; font-weight:600; }
+  .swatch { width:16px; height:10px; border:1px solid #475569; flex-shrink:0; }
+  .swatch-flash { background:linear-gradient(90deg,#ff6b35,#fde047); border:1.5px solid #b91c1c; animation:legendBlink 1s infinite alternate; }
+  @keyframes legendBlink { from{opacity:0.65;} to{opacity:1;} }
+  .line-sample { width:18px; height:0; border-top:2.5px solid #dc2626; flex-shrink:0; }
+  .polity-fill { stroke-width:0.45px; vector-effect:non-scaling-stroke; }
+  .border-dashdot { fill:none; stroke:#525866; stroke-width:0.9px; stroke-dasharray:5,2,1.2,2; vector-effect:non-scaling-stroke; pointer-events:none; }
+  .coast-glow { fill:none; stroke:#95c5ea; stroke-width:3px; vector-effect:non-scaling-stroke; pointer-events:none; opacity:0.65; }
+  .coast-line { fill:none; stroke:#2f639d; stroke-width:1.15px; vector-effect:non-scaling-stroke; pointer-events:none; }
+  .country-active-flash { animation:territoryPulse 1s ease-in-out infinite alternate; stroke:#b91c1c !important; stroke-width:1.6px !important; }
+  @keyframes territoryPulse { 0%{fill:#fef08a;fill-opacity:0.92;} 100%{fill:#fb7185;fill-opacity:0.88;} }
+  .subregion-flash { fill:url(#flash-stripes); stroke:#b91c1c; stroke-width:2.2px; vector-effect:non-scaling-stroke; animation:subFlash 0.85s ease-in-out infinite alternate; }
+  @keyframes subFlash { 0%{opacity:0.62;stroke:#991b1b;} 100%{opacity:1;stroke:#dc2626;} }
+  .scr-country-label { font-weight:700; fill:#1e293b; fill-opacity:0.88; text-anchor:middle; dominant-baseline:central; paint-order:stroke; stroke:rgba(255,255,255,0.88); stroke-width:2.6px; stroke-linejoin:round; pointer-events:none; letter-spacing:0.3px; }
+  .scr-sea-label { font-style:italic; font-weight:600; fill:#296296; fill-opacity:0.78; text-anchor:middle; dominant-baseline:central; letter-spacing:1.6px; pointer-events:none; }
+  .scr-pin-ring { fill:none; stroke:#dc2626; stroke-width:2px; animation:scrRadar 1.5s ease-out infinite; pointer-events:none; }
+  @keyframes scrRadar { 0%{r:4px;opacity:1;} 100%{r:19px;opacity:0;} }
+  .scr-callout { filter:drop-shadow(0 2px 5px rgba(15,23,42,0.28)); pointer-events:none; }
+  .side-panel { background:var(--panel-bg); display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+  .detail-card { padding:11px 14px; border-bottom:2px solid #e2e8f0; background:linear-gradient(180deg,#fffbeb 0%,#ffffff 100%); flex-shrink:0; }
+  .detail-top { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:5px; }
+  .yr-pill { background:#1b365d; color:#fff; font-weight:800; font-size:12px; padding:2px 9px; border-radius:4px; }
+  .nat-badge { font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:99px; border:1px solid currentColor; }
+  .detail-title { font-size:15.5px; font-weight:800; color:#0f172a; margin-bottom:6px; line-height:1.35; }
+  .info-row { font-size:12.5px; line-height:1.48; margin-bottom:5px; color:#334155; }
+  .info-row strong { color:#1b365d; margin-right:4px; }
+  .impact-box { background:#fff1f2; border-left:3.5px solid #e11d48; padding:6px 9px; border-radius:0 5px 5px 0; font-size:12.3px; line-height:1.46; color:#881337; margin-top:4px; }
+  .quiz-mask { filter:blur(5px); cursor:pointer; user-select:none; transition:filter 0.2s; }
+  .quiz-mask.revealed { filter:none; }
+  .list-header { padding:7px 14px; background:#f8fafc; border-bottom:1px solid #e2e8f0; font-size:12px; font-weight:700; color:#475569; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; }
+  .event-list { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y; padding:6px 8px; }
+  .ev-item { padding:9px 10px; border-radius:6px; border:1px solid #e2e8f0; margin-bottom:5px; cursor:pointer; transition:background 0.14s,border-color 0.14s; display:flex; align-items:flex-start; gap:8px; background:#fff; }
+  .ev-item:hover { background:#f0f9ff; border-color:#93c5fd; }
+  .ev-item.active { background:#eff6ff; border:1.8px solid #1d4ed8; box-shadow:0 2px 6px rgba(29,78,216,0.12); }
+  .ev-yr { font-size:11.5px; font-weight:800; color:#1e40af; min-width:72px; padding-top:1px; }
+  .ev-body { flex:1; min-width:0; }
+  .ev-name { font-size:13px; font-weight:700; color:#0f172a; line-height:1.3; }
+  .ev-sub { font-size:11px; color:#64748b; margin-top:2px; }
+  footer.timeline-bar { background:#0f2342; color:#fff; padding:8px 14px calc(10px + env(safe-area-inset-bottom,0px)); border-top:2px solid #fbbf24; z-index:20; flex-shrink:0; }
+  .tl-controls { display:flex; align-items:center; gap:10px; }
+  .nav-btn { min-height:34px; background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.3); color:#fff; padding:5px 11px; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap; }
+  .nav-btn:active, .nav-btn:hover { background:rgba(255,255,255,0.28); }
+  .slider-wrap { flex:1; display:flex; flex-direction:column; gap:4px; min-width:0; }
+  #tl-slider { -webkit-appearance:none; appearance:none; width:100%; height:8px; border-radius:99px; background:rgba(255,255,255,0.28); outline:none; cursor:pointer; touch-action:pan-x; }
+  #tl-slider::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:22px; height:22px; border-radius:50%; background:#fbbf24; border:2.5px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,0.4); cursor:pointer; }
+  #tl-slider::-moz-range-thumb { width:22px; height:22px; border-radius:50%; background:#fbbf24; border:2.5px solid #fff; cursor:pointer; }
+  .tl-ticks { display:flex; justify-content:space-between; font-size:10.5px; color:#cbd5e1; font-weight:600; overflow:hidden; }
+  @media (max-width:640px) { .tl-ticks span:nth-child(even){display:none;} }
+  .modal-backdrop { position:fixed; inset:0; background:rgba(15,23,42,0.74); display:none; align-items:center; justify-content:center; z-index:50; padding:14px; }
+  .modal-backdrop.open { display:flex; }
+  .modal-card { background:#fff; width:min(1060px,96vw); max-height:92dvh; border-radius:10px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 20px 50px rgba(0,0,0,0.4); }
+  .modal-head { background:#1b365d; color:#fff; padding:10px 16px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .modal-head h3 { font-size:14.5px; }
+  .compare-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:12px; background:#f8fafc; flex:1; min-height:300px; overflow-y:auto; }
+  @media (max-width:700px) { .compare-grid { grid-template-columns:1fr; } }
+  .cmp-box { border:2px solid #3b6ea8; background:var(--ocean); border-radius:4px; display:flex; flex-direction:column; overflow:hidden; }
+  .cmp-title { background:#166534; color:#fff; font-weight:800; font-size:13px; text-align:center; padding:5px; }
+  .cmp-svg { width:100%; height:300px; display:block; }
+  .cmp-notes { padding:10px 16px; font-size:12.2px; background:#fffbeb; border-top:1px solid #fde68a; color:#1e293b; line-height:1.52; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="brand-badge">HKDSE HISTORY</span>
+    <h1 id="ui-title">1871–1945 歐洲與兩次世界大戰互動平面地圖溫習</h1>
+  </div>
+  <div class="top-controls">
+    <div class="search-wrap">
+      <input type="text" id="search-input" placeholder="搜尋年份或事件（如：1871 / 魯爾 / 慕尼黑）..." />
+      <button class="clear-btn" id="clear-search" title="清除">✕</button>
+    </div>
+    <select id="part-filter" class="filter-sel">
+      <option value="all">全部時期 (1871–1945)</option>
+      <option value="1">一戰背景與經過 (1871–1918)</option>
+      <option value="2">兩戰之間與二戰 (1919–1945)</option>
+    </select>
+    <select id="nat-filter" class="filter-sel"><option value="__all__">全部事件性質</option></select>
+    <button class="ui-btn" id="btn-compare">⚖️ 一戰前後版圖對照</button>
+    <button class="ui-btn" id="btn-quiz">🧠 自測模式</button>
+    <button class="ui-btn" id="btn-lang">🌐 English</button>
+  </div>
+</header>
+
+<div class="workspace">
+  <div class="map-stage" id="map-stage">
+    <div class="era-bar">
+      <button class="era-chip" data-snap="1880" id="chip-1880">1871–1907 俾斯麥與結盟期</button>
+      <button class="era-chip" data-snap="1914" id="chip-1914">1908–1918 一戰前四大帝國</button>
+      <button class="era-chip" data-snap="1920" id="chip-1920">1919–1929 凡爾賽與新民族國家</button>
+      <button class="era-chip" data-snap="1930" id="chip-1930">1930–1937 經濟衰退與危機</button>
+      <button class="era-chip" data-snap="1938" id="chip-1938">1938–1944 極權擴張與二戰</button>
+      <button class="era-chip" data-snap="1945" id="chip-1945">1945 二戰結束與戰後秩序</button>
+    </div>
+    <div class="map-title-banner" id="map-banner">歷史國界：1871–1907 年歐洲列強國界</div>
+    <div class="zoom-box">
+      <button class="zoom-btn" id="z-in" title="放大">＋</button>
+      <button class="zoom-btn" id="z-out" title="縮小">－</button>
+      <button class="zoom-btn" id="z-reset" title="重設視角">⟲</button>
+    </div>
+    <svg id="map-svg" xmlns="http://www.w3.org/2000/svg">
+      <defs id="map-defs">
+        <pattern id="ocean-waves" width="28" height="12" patternUnits="userSpaceOnUse">
+          <rect width="28" height="12" fill="#d9eef9" />
+          <path d="M0 6 Q 3.5 3.5, 7 6 T 14 6 T 21 6 T 28 6" fill="none" stroke="#bce0f4" stroke-width="1" />
+        </pattern>
+        <pattern id="flash-stripes" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="7" height="7" fill="rgba(253,224,71,0.76)" />
+          <line x1="0" y1="0" x2="0" y2="7" stroke="#dc2626" stroke-width="2.6" />
+        </pattern>
+        <pattern id="rhine-dots" width="6" height="6" patternUnits="userSpaceOnUse">
+          <rect width="6" height="6" fill="rgba(182,217,115,0.8)" />
+          <circle cx="3" cy="3" r="1.15" fill="#15803d" />
+        </pattern>
+        <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#dc2626" /></marker>
+        <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1e3a8a" /></marker>
+        <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.8" markerHeight="5.8" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#9333ea" /></marker>
+        <clipPath id="poland-1914-clip"></clipPath>
+        <clipPath id="poland-1920-clip"></clipPath>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#ocean-waves)" />
+      <g id="zoom-root"><g id="tile-west"></g><g id="tile-center"></g><g id="tile-east"></g></g>
+      <g id="screen-space-layer"><g id="scr-sea-labels"></g><g id="scr-country-labels"></g><g id="scr-pin-group"></g></g>
+    </svg>
+    <div class="map-legend" id="map-legend"></div>
+    <div class="map-status-pill" id="map-status">已就緒（支援滑鼠及 iPad 單指循環拖曳／雙指縮放）</div>
+  </div>
+
+  <aside class="side-panel">
+    <div class="detail-card" id="detail-card">
+      <div class="detail-top">
+        <span class="yr-pill" id="d-year">1871年</span>
+        <span class="nat-badge" id="d-nature">極端民族主義</span>
+      </div>
+      <div class="detail-title" id="d-title">普法戰爭結束</div>
+      <div class="info-row"><strong id="lbl-desc">事件簡述：</strong><span id="d-desc"></span></div>
+      <div class="impact-box"><strong id="lbl-impact">如何引發／推動大戰：</strong><span id="d-impact"></span></div>
+    </div>
+    <div class="list-header">
+      <span id="list-count">共 74 項歷史事件</span>
+      <span id="quiz-hint" style="color:#b45309;display:none;">點擊模糊文字顯示答案</span>
+    </div>
+    <div class="event-list" id="event-list"></div>
+  </aside>
+</div>
+
+<footer class="timeline-bar">
+  <div class="tl-controls">
+    <button class="nav-btn" id="btn-prev">◀ 上一件事</button>
+    <button class="nav-btn" id="btn-play">▶ 自動播放</button>
+    <button class="nav-btn" id="btn-next">下一件事 ▶</button>
+    <div class="slider-wrap">
+      <input type="range" id="tl-slider" min="0" max="73" value="1" />
+      <div class="tl-ticks">
+        <span>1871 德意志統一</span><span>1890 世界政策</span><span>1907 三國協約</span><span>1914 一戰爆發</span>
+        <span>1919 巴黎和會</span><span>1929 經濟大衰退</span><span>1939 二戰爆發</span><span>1945 二戰結束</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<div class="modal-backdrop" id="cmp-modal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="cmp-head-title">第一次世界大戰前後歐洲版圖的轉變（1914 四大帝國 vs 1920 東歐新民族國家）</h3>
+      <button class="ui-btn" id="cmp-close">✕ 關閉</button>
+    </div>
+    <div class="compare-grid">
+      <div class="cmp-box"><div class="cmp-title" id="cmp-t1">第一次世界大戰前（1914 年）</div><svg class="cmp-svg" id="cmp-svg-1914" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <div class="cmp-box"><div class="cmp-title" id="cmp-t2">第一次世界大戰後（1920 年）</div><svg class="cmp-svg" id="cmp-svg-1920" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    </div>
+    <div class="cmp-notes" id="cmp-notes"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  "use strict";
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  function svgEl(tag, attrs) {
+    const el = document.createElementNS(SVG_NS, tag);
+    if (attrs) Object.keys(attrs).forEach(function(k) { const v = attrs[k]; if (v !== null && v !== undefined) el.setAttribute(k, String(v)); });
+    return el;
+  }
+  function parseRing(str) {
+    return str.trim().split(/\s+/).map(function(p) { const a = p.split(","); return { lon:parseFloat(a[0]), lat:parseFloat(a[1]) }; });
+  }
+  function unwrapRingLongitudes(pts) {
+    if (!pts || !pts.length) return [];
+    const out = [{ lon:pts[0].lon, lat:pts[0].lat }];
+    let prev = pts[0].lon;
+    for (let i = 1; i < pts.length; i++) {
+      let lon = pts[i].lon;
+      while (lon - prev > 180) lon -= 360;
+      while (lon - prev < -180) lon += 360;
+      out.push({ lon:lon, lat:pts[i].lat });
+      prev = lon;
+    }
+    return out;
+  }
+
+  const SINGLE_NATURE_KEYS = ["nat","alliance","col","pea","arm","ppc","colsec","econ","tot"];
+  const NAT_META = {
+    nat:{zh:"極端民族主義",en:"Extreme Nationalism",color:"#b45309",bg:"#fef3c7",tags:["nat"]},
+    alliance:{zh:"同盟制度",en:"Alliance System",color:"#1d4ed8",bg:"#dbeafe",tags:["alliance"]},
+    col:{zh:"殖民地衝突",en:"Colonial Rivalry",color:"#047857",bg:"#d1fae5",tags:["col"]},
+    pea:{zh:"和平的嘗試",en:"Attempt at Peace",color:"#0369a1",bg:"#e0f2fe",tags:["pea"]},
+    arm:{zh:"軍備競賽",en:"Armaments Race",color:"#6d28d9",bg:"#ede9fe",tags:["arm"]},
+    nat_col:{zh:"極端民族主義／殖民地衝突",en:"Extreme Nationalism / Colonial Rivalry",color:"#0f766e",bg:"#ccfbf1",tags:["nat","col"]},
+    all_col:{zh:"同盟制度／殖民地衝突",en:"Alliance System / Colonial Rivalry",color:"#1d4ed8",bg:"#dbeafe",tags:["alliance","col"]},
+    nat_all:{zh:"極端民族主義／同盟制度",en:"Extreme Nationalism / Alliance System",color:"#9333ea",bg:"#f3e8ff",tags:["nat","alliance"]},
+    col_arm:{zh:"殖民地衝突／軍備競賽",en:"Colonial Rivalry / Armaments Race",color:"#4338ca",bg:"#e0e7ff",tags:["col","arm"]},
+    nat_pea:{zh:"極端民族主義／和平的嘗試",en:"Extreme Nationalism / Attempt at Peace",color:"#b45309",bg:"#fef3c7",tags:["nat","pea"]},
+    ppc:{zh:"巴黎和會",en:"Paris Peace Conference",color:"#7c2d12",bg:"#ffedd5",tags:["ppc"]},
+    colsec:{zh:"集體安全嘗試",en:"Attempt in Collective Security",color:"#0284c7",bg:"#e0f2fe",tags:["colsec"]},
+    econ:{zh:"經濟問題",en:"Economic Problem",color:"#a16207",bg:"#fef9c3",tags:["econ"]},
+    tot:{zh:"極權擴張/興起",en:"Rise / Expansion of Totalitarianism",color:"#be123c",bg:"#ffe4e6",tags:["tot"]}
+  };
+
+  function E(id, snap, part, yz, ye, nz, ne, nat, dz, de, iz, ie, view, codesCsv, sub, lat, lon, pz, pe, ov) {
+    return { id:id, snap:snap, part:part, yz:yz, ye:ye, nz:nz, ne:ne, nat:nat, dz:dz, de:de, iz:iz, ie:ie, view:view, codes:codesCsv?codesCsv.split(","):[], sub:sub||"", lat:lat, lon:lon, pz:pz, pe:pe, ov:ov||"" };
+  }
+
+  const EVENTS = [
+    E(1,1880,1,"1871年","1871","德國統一","Unification of Germany","nat","普魯士領導德意志各邦完成統一，建立德意志帝國。","Prussia united the German states to establish the German Empire.","打破歐洲傳統均勢，德國迅速崛起引發鄰國戒心。","Disrupted the traditional European balance of power and alarmed neighbouring powers.","eu_c","DE","",52.52,13.4,"柏林（德意志帝國成立）","Berlin (German Empire)",""),
+    E(2,1880,1,"1871年","1871","普法戰爭結束","End of the Franco-Prussian War","nat","法國戰敗並被迫割讓阿爾薩斯－洛林予德國，同時支付巨額賠款。","Defeated France ceded Alsace-Lorraine and paid a huge indemnity to Germany.","埋下法德世仇並激起法國復仇主義，德國為防報復而展開結盟外交。","Sowed deep Franco-German hostility and French revanchism, prompting Germany to build alliances.","alsace","FR","alsace",48.58,7.45,"阿爾薩斯－洛林（割讓予德國）","Alsace-Lorraine (Ceded to Germany)",""),
+    E(3,1880,1,"1873年","1873","三帝同盟成立","League of the Three Emperors","alliance","德國首相俾斯麥拉攏奧匈帝國與俄國結盟，在外交上孤立法國。","German Chancellor Bismarck allied with Austria-Hungary and Russia to isolate France diplomatically.","揭開歐洲秘密結盟的序幕，令列強之間開始出現猜忌與分化。","Initiated secret diplomacy and alliance-making in Europe, fostering mutual suspicion.","eu","DE,AH,RU","",52.52,13.4,"柏林（三帝同盟）","Berlin (Three Emperors' League)","alliances_early"),
+    E(4,1880,1,"1879年","1879","德奧同盟成立","Formation of the Dual Alliance","alliance","德國與奧匈帝國承諾互相支援以抵禦俄國攻擊，成為德國外交核心。","Germany and Austria-Hungary pledged mutual support against a Russian attack.","促使德國日後在巴爾幹紛爭中堅定支持奧匈，加劇德俄矛盾。","Committed Germany to backing Austria-Hungary in Balkan disputes, intensifying Russo-German rivalry.","eu_c","DE,AH","",48.2,16.37,"維也納（德奧同盟）","Vienna (Dual Alliance)",""),
+    E(5,1880,1,"1881年","1881","法意突尼西亞衝突","Franco-Italian Dispute over Tunisia","col","法國與意大利在北非爭奪突尼西亞，國力較弱的意大利被迫讓步。","France and Italy clashed over Tunisia in North Africa, forcing the weaker Italy to back down.","觸發意大利對法國的怨恨，促使意大利倒向德、奧陣營。","Triggered Italian resentment against France and pushed Italy towards Germany and Austria-Hungary.","med","FR,IT,TN","",36.8,10.18,"突尼西亞（北非殖民爭奪）","Tunisia (North African Rivalry)",""),
+    E(6,1880,1,"1882年","1882","三國同盟成立","Formation of the Triple Alliance","alliance","德國聯合奧匈帝國與意大利正式締結軍事同盟，進一步孤立法國。","Germany, Austria-Hungary, and Italy formed a formal military alliance to isolate France.","刺激法國與俄國尋求結盟抗衡，加速歐洲分裂為敵對陣營。","Provoked France and Russia to seek a counter-alliance, accelerating Europe's division into rival blocs.","eu","DE,AH,IT","",41.9,12.5,"三國同盟（德、奧匈、意）","Triple Alliance (DE, AH, IT)","triple_alliance"),
+    E(7,1880,1,"1888年","1888","威廉二世登基","Accession of Kaiser William II","nat","德皇威廉二世繼位，主張積極擴張，與主張謹慎外交的俾斯麥產生分歧。","Kaiser William II ascended the German throne, favouring aggressive expansion over Bismarck's cautious diplomacy.","預示德國外交路線將轉趨進取與冒險，打破俾斯麥建立的均勢。","Signalled a shift towards a bold and assertive German foreign policy that upset Bismarck's balance.","eu_c","DE","",52.52,13.4,"柏林（威廉二世繼位）","Berlin (Kaiser William II)",""),
+    E(8,1880,1,"1889年","1889","民間和平組織成立","Rise of Civilian Peace Organizations","pea","第二國際及各國議會聯盟相繼成立，並召開國際和平會議宣揚反戰。","The Second International and Inter-Parliamentary Union were founded, holding peace congresses.","由於和平主義敵不過極端民族主義，最終未能阻止列強投入戰爭。","Pacifism ultimately proved too weak against extreme nationalism and failed to prevent war in 1914.","eu_w","FR,GB","",48.86,2.35,"巴黎（國際和平會議）","Paris (Universal Peace Congress)",""),
+    E(9,1880,1,"1890年","1890","德國推行「世界政策」","Launch of German Weltpolitik","nat_col","威廉二世辭退俾斯麥，轉而積極擴張殖民地及海外勢力。","William II dismissed Bismarck and pursued aggressive colonial and overseas expansion.","直接挑戰英國的殖民與海上霸權，導致英德關係急劇惡化。","Directly challenged British colonial and naval supremacy, sharply worsening Anglo-German relations.","eu_w","DE,GB","",53.55,9.99,"德國（推行世界政策）","Germany (Weltpolitik)",""),
+    E(10,1880,1,"1894年","1894","法俄同盟成立","Formation of the Franco-Russian Alliance","alliance","德國拒絕續簽《再保條約》後，法國成功拉攏俄國締結秘密軍事同盟。","After Germany refused to renew the Reinsurance Treaty, France formed a secret military alliance with Russia.","打破德國對法國的外交孤立，令德國面臨東西兩線受敵的威脅。","Broke Germany's diplomatic isolation of France and exposed Germany to a two-front threat.","eu","FR,RU","",59.93,30.33,"聖彼得堡（法俄軍事同盟）","St. Petersburg (Franco-Russian Alliance)","franco_russian"),
+    E(11,1880,1,"1898年","1898","德國展開大規模造艦計劃","German Naval Expansion Programme","arm","德國通過海軍法案大舉擴建戰艦，意圖挑戰英國海上優勢。","Germany passed Naval Laws to build a massive battle fleet to challenge British maritime dominance.","觸發激烈的英德海軍競賽，加深兩國敵意並推高戰爭風險。","Sparked a fierce Anglo-German naval race, deepening bilateral hostility and raising war risks.","north_sea","DE,GB","",54.32,10.13,"基爾軍港（英德造艦競賽）","Kiel Naval Base (Naval Race)",""),
+    E(12,1880,1,"1899年","1899","第一次海牙會議","First Hague Conference","pea","26 國應俄皇號召商討裁軍與和平仲裁，並促成常設仲裁法庭成立。","26 nations met at the Tsar's invitation to discuss disarmament, establishing the Permanent Court of Arbitration.","因列強缺乏誠意而未能達成裁軍協議，各國會後繼續擴軍備戰。","Failed to achieve disarmament due to lack of sincerity; powers continued expanding militaries.","north_sea","NL,RU,DE,GB","",52.08,4.3,"海牙（第一次海牙會議）","The Hague (First Hague Conference)",""),
+    E(13,1880,1,"1902年","1902","英日同盟成立","Signing of the Anglo-Japanese Alliance","alliance","英國為保障遠東利益與日本結盟，正式結束「光榮孤立」政策。","Britain allied with Japan to protect its Far Eastern interests, formally ending 'Splendid Isolation'.","標誌英國轉向尋求盟友，為日後與法國、俄國締結協約鋪路。","Marked Britain's turn towards seeking allies, paving the way for ententes with France and Russia.","eurasia","GB,JP","",51.5,-0.12,"倫敦（締結英日同盟）","London (Anglo-Japanese Alliance)",""),
+    E(14,1880,1,"1904年","1904","《英法協約》（摯誠協定）簽訂","Signing of the Entente Cordiale","all_col","英、法就北非等殖民地問題達成共識，化解宿怨並建立友好關係。","Britain and France settled North African colonial disputes and established friendly relations.","引起德國極度不安，促使德國藉摩洛哥問題試探英法團結。","Deeply alarmed Germany, prompting it to test Anglo-French solidarity over Morocco.","eu_w","GB,FR,MA","",48.86,2.35,"倫敦／巴黎（英法摯誠協定）","Entente Cordiale (GB & FR)",""),
+    E(15,1880,1,"1905年","1905","第一次摩洛哥危機爆發","First Moroccan Crisis","col","德皇威廉二世親訪摩洛哥並公開支持其獨立，直接挑戰法國勢力。","Kaiser William II visited Tangier, Morocco and backed its independence, challenging France.","令法德關係跌至冰點，亦促使英國更堅定站在法國一邊。","Drove Franco-German relations to a new low and strengthened British backing for France.","morocco","MA,FR,DE,GB","",35.76,-5.83,"丹吉爾（第一次摩洛哥危機）","Tangier (First Moroccan Crisis)",""),
+    E(16,1880,1,"1906年","1906","阿爾赫西拉斯會議召開","Algeciras Conference","pea","列強召開國際會議解決摩洛哥問題，德國僅獲奧匈支持而外交慘敗。","Powers met in Spain to settle the Moroccan issue; Germany suffered a diplomatic defeat.","雖暫時化解危機，卻鞏固了英法合作並促使德國更依賴奧匈。","Temporarily defused the crisis, but cemented Anglo-French cooperation and tied Germany closer to Austria-Hungary.","morocco","ES,FR,GB,DE,MA","",36.13,-5.45,"阿加爾赫西拉斯（國際會議）","Algeciras Conference",""),
+    E(17,1880,1,"1906年","1906","英國建造「無畏艦」","Construction of HMS Dreadnought","arm","英國率先建成火力與航速遠超舊艦的新型主力戰艦「無畏艦」。","Britain launched HMS Dreadnought, a revolutionary battleship far superior in speed and firepower.","令英德海軍競賽白熱化，列強進一步傾向以武力解決紛爭。","Intensified the Anglo-German naval race and encouraged powers to rely on military force.","north_sea","GB,DE","",50.8,-1.09,"樸茨茅夫（英國無畏艦下水）","Portsmouth (HMS Dreadnought)",""),
+    E(18,1914,1,"1907年","1907","《英俄協約》簽訂（三國協約形成）","Anglo-Russian Entente (Triple Entente)","alliance","英、俄解決亞洲殖民地糾紛，連同法國正式組成「三國協約」。","Britain and Russia settled Asian colonial disputes, completing the Triple Entente alongside France.","歐洲正式分裂為兩大敵對陣營，任何地區衝突均易演變為全面大戰。","Formally divided Europe into two hostile camps, making regional conflicts likely to escalate.","eu","GB,FR,RU,DE,AH,IT","",59.93,30.33,"歐洲兩大對立軍事集團形成","Two Rival Blocs (Triple Entente vs Alliance)","two_blocs"),
+    E(19,1914,1,"1907年","1907","第二次海牙會議","Second Hague Conference","pea","44 國再次商討裁軍與戰爭法規，但英、德就限制海軍針鋒相對。","44 nations met again to discuss disarmament, but Britain and Germany clashed over naval limits.","裁軍會議再度失敗，令列強確信戰爭無可避免並加快備戰。","Renewed disarmament failure convinced powers war was inevitable and accelerated war preparations.","north_sea","NL,GB,DE","",52.08,4.3,"海牙（第二次海牙會議）","The Hague (Second Hague Conference)",""),
+    E(20,1914,1,"1908–1909年","1908–1909","波斯尼亞危機","Bosnian Crisis","nat_all","奧匈帝國吞併波斯尼亞－黑塞哥維那，在德國支持下迫使俄、塞屈服。","Austria-Hungary annexed Bosnia-Herzegovina and, backed by Germany, forced Russia and Serbia to yield.","激化泛斯拉夫主義與大塞爾維亞運動，令俄、塞對德、奧仇恨加深。","Inflamed Pan-Slavism and Greater Serbian nationalism, deepening Russian and Serbian hostility.","balkans","AH,RS","bosnia",43.85,18.1,"波斯尼亞－黑塞哥維那（奧匈吞併）","Bosnia-Herzegovina (Annexed by AH)",""),
+    E(21,1914,1,"1911年","1911","第二次摩洛哥危機（阿加迪爾事件）","Second Moroccan Crisis (Agadir)","col_arm","德國派戰艦「黑豹號」施壓法國，但在英國強硬表態下再次被迫讓步。","Germany sent the gunboat Panther to Agadir, but yielded again under firm British support for France.","英法事後達成海軍合作令協約軍事化，德國則決心日後不再退讓。","Led to Anglo-French naval cooperation militarizing the Entente; Germany resolved never to yield again.","morocco","MA,DE,FR,GB","",30.42,-9.6,"阿加迪爾（德艦黑豹號事件）","Agadir (Gunboat Panther)",""),
+    E(22,1914,1,"1912年","1912","第一次巴爾幹戰爭","First Balkan War","nat","巴爾幹同盟聯手擊敗鄂圖曼帝國，奪取其大部分歐洲領土。","The Balkan League defeated the Ottoman Empire and seized most of its European territories.","塞爾維亞國力大增，引起奧匈帝國極度恐慌，奧塞矛盾進一步惡化。","Greatly strengthened Serbia, alarming Austria-Hungary and worsening Austro-Serbian tensions.","balkans","RS,BG,GR,ME,OT","",42.0,21.4,"巴爾幹半島（擊敗鄂圖曼）","Balkans (First Balkan War)",""),
+    E(23,1914,1,"1913年","1913","第二次巴爾幹戰爭","Second Balkan War","nat_pea","巴爾幹同盟因分贓不均內訌，奧匈堅持阿爾巴尼亞獨立以阻止塞國出海。","Balkan allies fought over territory; Austria-Hungary insisted on an independent Albania to block Serbia.","奧塞仇恨達到頂點，奧匈決心武力剷除塞爾維亞，巴爾幹淪為「火藥庫」。","Pushed Austro-Serbian hatred to its peak, turning the Balkans into the 'powder keg of Europe'.","balkans","BG,RS,GR,RO,AL,AH","",41.33,19.82,"阿爾巴尼亞與馬其頓（巴爾幹火藥庫）","Albania & Macedonia (Powder Keg)",""),
+    E(24,1914,1,"1914年6月","Jun 1914","塞拉耶佛事件","Sarajevo Incident","nat","奧匈皇儲斐迪南大公夫婦在波斯尼亞遭塞爾維亞民族主義分子刺殺。","Archduke Franz Ferdinand of Austria-Hungary and his wife were assassinated in Sarajevo.","成為第一次世界大戰的直接導火線，給予奧匈打擊塞爾維亞的藉口。","Served as the immediate spark of WWI, giving Austria-Hungary the pretext to crush Serbia.","balkans","AH,RS","bosnia",43.85,18.41,"塞拉耶佛（斐迪南大公遇刺）","Sarajevo (Assassination)",""),
+    E(25,1914,1,"1914年7–8月","Jul–Aug 1914","第一次世界大戰爆發","Outbreak of the First World War","alliance","奧匈獲德國無限支持向塞宣戰，兩大陣營隨即連鎖動員並互相宣戰。","Backed by Germany's 'blank cheque', Austria-Hungary declared war on Serbia; both blocs mobilized.","同盟制度與「施里芬計劃」迅速將地區衝突升級為全面世界大戰。","The Alliance System and Germany's Schlieffen Plan escalated a regional war into WWI.","schlieffen","BE,FR,DE","",50.64,5.0,"比利時（德軍執行施里芬計劃）","Belgium (Schlieffen Plan Invasion)","schlieffen"),
+    E(26,1914,1,"1917年4月","Apr 1917","美國加入協約國參戰","US Entry into WWI","alliance","德國推行無限制潛艇戰並發出齊默爾曼電報，促使美國對德宣戰。","Germany's unrestricted submarine warfare and the Zimmermann Telegram prompted US entry into WWI.","為筋疲力竭的協約國注入龐大人力與物資，徹底扭轉一戰戰局。","Injected massive manpower and supplies into the exhausted Allied camp, turning the tide of war.","atlantic","US,DE,GB,FR","",38.9,-77.04,"華盛頓（美國對德宣戰）","Washington D.C. (US Enters WWI)",""),
+    E(27,1914,1,"1917–1918年","1917–1918","俄國爆發革命並退出大戰","Russian Revolution & Withdrawal","alliance","俄國爆發十月革命建立布爾什維克政權，於 1918 年 3 月與德國簽約退戰。","Following the October Revolution, Bolshevik Russia signed the Treaty of Brest-Litovsk in March 1918.","雖暫時解除德國東線壓力，卻未能阻止德國在西線最終潰敗。","Temporarily relieved Germany's Eastern Front, though Germany still collapsed on the Western Front.","eu_e","RU,DE","",52.09,23.7,"布勒斯特－利托夫斯克（俄國退戰）","Brest-Litovsk (Russia Exits WWI)",""),
+    E(28,1914,1,"1918年11月","Nov 1918","德國簽署停戰協議投降","German Armistice & Surrender","pea","德國內部爆發革命且前線潰敗，威瑪臨時政府被迫簽署停戰協議。","Facing domestic revolution and military defeat, Germany signed the Armistice in November 1918.","正式結束第一次世界大戰，惟苛刻的戰後安排卻為二戰埋下禍根。","Formally ended WWI, yet the harsh post-war settlement sowed the seeds of WWII.","eu_w","DE,FR,GB","",49.42,2.83,"貢比涅森林（簽署停戰協定）","Compiègne (WWI Armistice)",""),
+    E(29,1920,2,"1919年1月","Jan 1919","巴黎和會召開","Opening of the Paris Peace Conference","ppc","美、英、法「三巨頭」主導戰後和會，排斥戰敗國與蘇俄參與談判。","Dominated by the 'Big Three' (USA, Britain, France), excluding defeated nations and Soviet Russia.","戰勝國各懷私利且缺乏寬容，令戰後國際秩序從一開始便充滿隱患。","Self-interest and lack of leniency among victors made the post-war international order unstable.","eu_w","FR,GB,DE","",48.8,2.12,"巴黎凡爾賽宮（巴黎和會）","Palace of Versailles (Peace Conference)",""),
+    E(30,1920,2,"1919年6月","Jun 1919","德國簽署《凡爾賽條約》","Signing of the Treaty of Versailles","ppc","德國被迫割地、支付巨額賠款、大幅裁軍及獨自承擔全部戰爭罪責。","Germany lost territory (Alsace-Lorraine, Polish Corridor), disarmed, paid huge reparations, and accepted war guilt.","苛刻條款令德國人深感屈辱與憤怒，滋長復仇情緒，助長納粹黨崛起。","Harsh terms humiliated Germans, fuelling revanchism and aiding the rise of the Nazi Party.","versailles_de","DE,PL","versailles_loss",54.35,18.65,"德國喪失領土與萊茵河非軍事區","German Territorial Losses & Rhineland","versailles"),
+    E(31,1920,2,"1919年","1919","奧、保簽署和約","Treaties with Austria & Bulgaria","ppc","奧地利簽署《聖澤門條約》、保加利亞簽署《涅宜條約》，奧匈帝國瓦解。","Austria signed St. Germain and Bulgaria signed Neuilly; the Austro-Hungarian Empire dissolved.","東歐出現多個弱小新興國家及大量少數民族，成為日後德國擴張的藉口。","Created weak new states in Eastern Europe with ethnic minorities, later exploited by Hitler.","eu_c","AT,BG,CZ,YU,PL","",48.2,16.37,"奧匈瓦解與東歐新興民族國家","Dissolution of Austria-Hungary",""),
+    E(32,1920,2,"1920年","1920","匈、土簽署和約","Treaties with Hungary & Turkey","ppc","匈牙利簽署《特里農條約》、土耳其簽署《色佛爾條約》（後改簽《洛桑條約》）。","Hungary signed Trianon; Turkey signed Sèvres (later replaced by Lausanne in 1923).","民族自決原則未能貫徹，令中東歐及巴爾幹地區持續動盪不安。","Inconsistent national self-determination left Central Europe and the Balkans unstable.","balkans","HU,OT,RO,YU,CZ,GR","",47.5,19.04,"匈牙利與土耳其疆界重劃","Post-war Hungary & Turkey",""),
+    E(33,1920,2,"1920年","1920","國際聯盟正式成立","Establishment of the League of Nations","colsec","總部設於日內瓦，旨在透過國際合作與集體安全機制維持世界和平。","Headquartered in Geneva, aiming to maintain peace through international cooperation and collective security.","因美國未加入、缺乏軍隊及「一致同意」制等弱點，日後無力制止侵略。","Weakened by US absence, no standing army, and unanimous voting, failing to stop future aggression.","eu_w","CH,GB,FR,IT","",46.2,6.14,"瑞士日內瓦（國際聯盟總部）","Geneva (League of Nations HQ)",""),
+    E(34,1920,2,"1921–1922年","1921–1922","華盛頓會議召開","Washington Conference","colsec","美、英、日、法、意等九國簽約限制主力艦噸位比例及維持太平洋秩序。","Nine powers signed treaties limiting capital ship ratios and maintaining order in the Pacific.","未限制陸空軍及輔助艦且缺乏監察機制，未能長遠制止大國擴軍。","Failed to limit land/air forces or auxiliary ships and lacked oversight to curb rearmament.","atlantic","US,GB,JP,FR,IT,CN","",38.9,-77.04,"美國華盛頓（海軍裁軍會議）","Washington D.C. (Naval Conference)",""),
+    E(35,1920,2,"1922年10月","Oct 1922","墨索里尼「進軍羅馬」","Mussolini's 'March on Rome'","tot","意大利不滿巴黎和會加上國內動盪，墨索里尼率法西斯黨奪權任總理。","Amid anger over the peace settlement and domestic unrest, Mussolini seized power in Italy.","標誌歐洲首個法西斯極權政權建立，逐步推行對外侵略破壞戰後和平。","Established Europe's first Fascist totalitarian regime, pursuing foreign expansion.","med","IT","",41.9,12.5,"羅馬（墨索里尼進軍羅馬）","Rome (March on Rome)",""),
+    E(36,1920,2,"1923年1月","Jan 1923","魯爾事件","Ruhr Crisis","econ","法、比以德國拖欠賠款為由出兵佔領魯爾區，觸發德國惡性通貨膨脹。","France and Belgium occupied Germany's Ruhr industrial region over unpaid reparations, causing hyperinflation.","嚴重打擊德國威瑪政府威信並加深法德敵意，助長極端民族主義。","Undermined the Weimar Republic, deepened Franco-German enmity, and fuelled German extremism.","ruhr","FR,BE","ruhr",51.48,7.2,"魯爾工業區（法比出兵佔領）","Ruhr Region (Franco-Belgian Occupation)",""),
+    E(37,1920,2,"1924年","1924","美國推出「多茲計劃」","Launch of the Dawes Plan","econ","美國向德國提供貸款並重訂賠款方案，協助德國恢復經濟以償還賠款。","The USA provided loans and restructured reparations to stabilize Germany's economy.","雖一度緩和局勢，卻令德國經濟高度依賴美資，埋下日後崩潰的危機。","Temporarily eased tensions, but left Germany's economy dangerously reliant on US loans.","atlantic","US,DE,FR,GB","",52.52,13.4,"美資援助德國（多茲計劃）","US Loans to Germany (Dawes Plan)",""),
+    E(38,1920,2,"1925年10月","Oct 1925","《羅加諾公約》通過","Passing of the Locarno Treaties","colsec","德、法、比確認西面邊界並承諾以仲裁解決紛爭，緩和歐洲緊張局勢。","Germany, France, and Belgium guaranteed western borders and pledged peaceful arbitration.","未保證德國東面疆界且孤立了蘇聯，為希特拉日後向東擴張留下缺口。","Left Germany's eastern borders unguaranteed and isolated the USSR, opening the door to eastward expansion.","eu_w","FR,BE,CH","rhineland",46.17,8.8,"瑞士羅加諾（確認西歐邊界）","Locarno (Western Borders Guaranteed)",""),
+    E(39,1920,2,"1926年","1926","德國加入國際聯盟","Germany Admitted to League of Nations","colsec","德國獲准加入國際聯盟並成為常任理事國，重返國際社會。","Germany joined the League of Nations as a permanent Council member.","短暫的「羅加諾精神」掩蓋了深層矛盾，德國日後仍輕易退盟擴軍。","The brief 'Locarno Spirit' masked deeper grievances; Germany later withdrew to rearm.","eu_w","DE,CH","",46.2,6.14,"日內瓦（德國加入國聯）","Geneva (Germany Joins League)",""),
+    E(40,1920,2,"1928年","1928","《凱格－白理安公約》簽訂","Signing of the Kellogg-Briand Pact","colsec","65 國（包括美、蘇）簽署公約，譴責戰爭為非法並承諾和平解決紛爭。","65 nations (incl. USA and USSR) renounced war as an instrument of national policy.","未明確界定「自衛」且缺乏制裁機制，淪為一紙空文，無法阻嚇侵略者。","Lacked a clear definition of 'self-defence' or enforcement mechanisms, failing to deter aggression.","eu_w","FR,US,DE,RU,GB","",48.86,2.35,"巴黎（簽署非戰公約）","Paris (Kellogg-Briand Pact)",""),
+    E(41,1920,2,"1929年","1929","美國推出「楊格計劃」","Launch of the Young Plan","econ","美國進一步削減德國賠款總額並延長還款期，以減輕德國財政負擔。","The USA further reduced German reparations and extended repayment to 59 years.","計劃未及全面落實便遇上經濟大衰退，德國經濟隨即陷入全面崩潰。","Overturned almost immediately by the Great Depression, plunging Germany into crisis.","eu_c","DE,US","",52.52,13.4,"柏林（楊格計劃減輕賠款）","Berlin (Young Plan)",""),
+    E(42,1930,2,"1929年10月","Oct 1929","華爾街股市崩潰與全球經濟大衰退","Wall Street Crash & Great Depression","econ","美國金融市場崩潰並席捲全球，導致各國企業倒閉、失業率急升。","The US stock market crash sparked a global depression with mass unemployment.","令英法無力干預國際糾紛、美國更趨孤立，同時直接助長德意日極權崛起。","Weakened Britain and France, deepened US isolationism, and fuelled totalitarianism in Germany, Italy, and Japan.","atlantic","US,DE,GB,FR,JP","",40.71,-74.01,"紐約華爾街（股市崩潰席捲全球）","Wall Street, NYC (Crash & Depression)",""),
+    E(43,1930,2,"1930年1月","Jan 1930","倫敦海軍會議召開","London Naval Conference","colsec","英、美、日進一步裁減主力艦並規範輔助艦，惟法、意拒絕妥協退席。","Britain, the USA, and Japan regulated naval vessels, but France and Italy walked out.","條約欠缺大國共識，裁軍努力再度受挫，各國其後重啟軍備競賽。","Lack of consensus stalled disarmament, and major powers soon resumed naval expansion.","eu_w","GB,US,JP,FR,IT","",51.5,-0.12,"倫敦（海軍裁軍會議）","London (Naval Conference)",""),
+    E(44,1930,2,"1931年9月","Sep 1931","瀋陽事件（九一八事變）","Mukden Incident (Shenyang Incident)","tot","日本入侵中國東北並建立偽「滿洲國」，國聯僅派團譴責而無實際行動。","Japan invaded Northeast China and created 'Manchukuo'; the League condemned Japan without action.","暴露國聯面對強國束手無策的弱點，鼓舞了意大利與德國的侵略野心。","Exposed the League's weakness against major powers, emboldening Italy and Germany.","asia","JP","manchuria",41.8,123.43,"瀋陽／中國東北（九一八事變）","Shenyang / Manchuria (Mukden Incident)",""),
+    E(45,1930,2,"1932–1934年","1932–1934","日內瓦會議（裁軍會議）","Geneva Disarmament Conference","colsec","61 國商討全面裁軍但各懷鬼胎，德國要求平等軍備被拒後憤而離席。","61 nations discussed general disarmament; Germany walked out over military parity.","會議徹底失敗，各國相繼重整軍備，集體安全體系自此名存實亡。","Total collapse of disarmament talks led nations to rearm, rendering collective security dead.","eu_w","CH,DE,FR,GB","",46.2,6.14,"日內瓦（裁軍會議破裂）","Geneva (Disarmament Conference Fails)",""),
+    E(46,1930,2,"1933年1–3月","Jan–Mar 1933","希特拉出任德國總理並建立獨裁","Hitler Appointed Chancellor & Dictator","tot","納粹黨藉經濟大衰退成為第一大黨，希特拉掌權後迅速建立一黨獨裁。","Exploiting the Great Depression, Hitler became German Chancellor and established Nazi dictatorship.","希特拉以推翻《凡爾賽條約》及爭取「生存空間」為目標，有計劃地備戰。","Hitler systematically prepared for war to abolish Versailles and seize Lebensraum.","eu_c","DE","",52.52,13.4,"柏林（希特拉建立納粹獨裁）","Berlin (Hitler's Nazi Dictatorship)",""),
+    E(47,1930,2,"1933年","1933","日本與德國先後退出國聯","Japan & Germany Withdraw from League","tot","日本因滿洲問題、德國因裁軍談判破裂，於同年先後宣布退出國聯。","Japan withdrew over Manchuria and Germany withdrew over disarmament in 1933.","兩大侵略國擺脫國際條約與組織束縛，國際聯盟的權威進一步瓦解。","Freed both powers from international constraints and severely eroded the League's authority.","eurasia","DE,JP","",46.2,6.14,"德、日同年退出國際聯盟","Germany & Japan Exit the League",""),
+    E(48,1930,2,"1935年3月","Mar 1935","德國重新推行徵兵制","German Reintroduction of Conscription","tot","希特拉公然撕毀《凡爾賽條約》的裁軍條款，宣布重整陸空軍與徵兵。","Hitler openly violated the Treaty of Versailles by reintroducing conscription and an air force.","測試西方列強底線成功，德國自此公開加速擴軍備戰。","Successfully tested Western resolve, allowing Germany to accelerate open rearmament.","eu_c","DE","",52.52,13.4,"德國（公然恢復徵兵與擴軍）","Germany (Conscription Reintroduced)",""),
+    E(49,1930,2,"1935年4月","Apr 1935","「斯特萊沙陣線」成立","Formation of the Stresa Front","colsec","英、法、意三國發表聯合聲明，譴責德國違反和約重整軍備。","Britain, France, and Italy met at Stresa to condemn German violations of Versailles.","三國各懷鬼胎且缺乏實際行動，陣線很快便因英德妥協而瓦解。","Lacking concrete action, the front quickly collapsed following Anglo-German compromise.","eu_w","IT,FR,GB","",45.88,8.53,"意大利斯特萊沙（三國會議）","Stresa, Italy (Stresa Front)",""),
+    E(50,1930,2,"1935年6月","Jun 1935","《英德海軍協定》簽訂","Anglo-German Naval Agreement","tot","英國在未諮詢法國下，私自容許德國重建相當於英國 35% 噸位的海軍。","Without consulting France, Britain allowed Germany to build a navy up to 35% of British tonnage.","公開合法化德國擴軍並破壞英法團結，進一步助長希特拉的野心。","Legitimized German rearmament, split Britain and France, and emboldened Hitler.","north_sea","GB,DE","",51.5,-0.12,"倫敦（簽署英德海軍協定）","London (Anglo-German Naval Pact)",""),
+    E(51,1930,2,"1935年10月","Oct 1935","阿比西尼亞危機","Abyssinian Crisis","tot","意大利入侵東非阿比西尼亞，國聯制裁因英法不配合石油禁運而失敗。","Italy invaded Abyssinia; League sanctions failed as Britain and France withheld an oil embargo.","徹底摧毀國聯威信，亦促使不滿受制裁的意大利倒向德國結盟。","Destroyed the League's credibility and pushed Italy into allying with Nazi Germany.","e_africa","IT,ET","",9.03,38.74,"阿比西尼亞／埃塞俄比亞（意軍入侵）","Abyssinia / Ethiopia (Italian Invasion)","abyssinia"),
+    E(52,1930,2,"1936年3月","Mar 1936","德軍進駐萊茵河非武裝區","Remilitarization of the Rhineland","tot","德國趁英法處理阿比西尼亞危機之際，公然派兵進駐萊茵河非武裝區。","Exploiting the Abyssinian distraction, Hitler sent German troops into the demilitarized Rhineland.","英法未動武制止，令希特拉確信西方列強軟弱可欺，決心加快擴張。","Anglo-French inaction convinced Hitler the West would not fight, accelerating expansion.","ruhr","FR","rhineland",50.94,6.96,"萊茵河非軍事區（德軍重新進駐）","Rhineland (Remilitarized by Germany)",""),
+    E(53,1930,2,"1936年","1936","德、意干預西班牙內戰","Axis Intervention in Spanish Civil War","tot","德、意聯手出兵協助佛朗哥奪權，英、法採取不干預政策坐視不理。","Germany and Italy aided Franco's Nationalists while Britain and France stayed non-interventionist.","成為德國新式軍備的實戰試驗場，並讓德意兩國建立緊密軍事合作。","Served as a testing ground for German arms and forged close Axis military cooperation.","med","ES,DE,IT","",40.42,-3.7,"馬德里（德意干預西班牙內戰）","Spain (Spanish Civil War)",""),
+    E(54,1930,2,"1936年","1936","「羅馬－柏林軸心」成立","Formation of the Rome-Berlin Axis","tot","德國與意大利就歐洲外交達成共識，正式締結法西斯侵略軸心。","Germany and Italy signed an agreement forming the Fascist Rome-Berlin Axis.","兩大歐洲極權國家合流，徹底打破歐洲戰後力量的平衡。","United Europe's two major totalitarian states, upsetting the European balance of power.","eu_c","DE,IT","",41.9,12.5,"羅馬－柏林軸心成立","Rome-Berlin Axis",""),
+    E(55,1930,2,"1937年","1937","柏林－羅馬－東京軸心成立","Berlin-Rome-Tokyo Axis","tot","意大利加入德日《反共產國際協定》（同年退出國聯），三國軸心成形。","Italy joined the German-Japanese Anti-Comintern Pact and left the League of Nations.","歐亞三大極權侵略國正式串聯，形成威脅全球和平的侵略陣營。","Linked the three Eurasian totalitarian powers into a global aggressive bloc.","eurasia","DE,IT,JP","",52.52,13.4,"柏林－羅馬－東京三國軸心","Berlin-Rome-Tokyo Axis",""),
+    E(56,1938,2,"1938年3月","Mar 1938","德國吞併奧地利","Annexation of Austria (Anschluss)","tot","希特拉施壓奧地利並派兵進駐，違反《凡爾賽條約》將奧地利併入德國。","Hitler pressured Austria and sent troops to annex it, violating the Treaty of Versailles.","英法坐視不理，令德國輕易獲得人力資源，並在地理上包圍捷克。","Western inaction gave Germany Austrian resources and surrounded Czechoslovakia on three sides.","eu_c","AT","austria_38",48.2,16.37,"維也納（德國吞併奧地利）","Vienna (Anschluss of Austria)",""),
+    E(57,1938,2,"1938年9月","Sep 1938","慕尼黑會議與《慕尼黑協定》","Munich Conference & Agreement","tot","英、法在未邀捷克與蘇聯出席下，同意德國佔領捷克蘇台德區以換取和平。","Excluding Czechoslovakia and the USSR, Britain and France ceded the Sudetenland to Germany.","綏靖政策達至頂峰並葬送集體安全，亦令蘇聯懷疑英法意圖而靠攏德國。","Marked the peak of Appeasement, destroyed collective security, and alienated the USSR.","versailles_de","CZ","sudeten",50.25,13.2,"蘇台德區與慕尼黑（綏靖政策頂峰）","Sudetenland & Munich Agreement",""),
+    E(58,1938,2,"1939年3月","Mar 1939","德國吞併整個捷克","German Annexation of Czechoslovakia","tot","希特拉公然撕毀《慕尼黑協定》佔領捷克全境，並奪取立陶宛邁曼爾。","Hitler tore up the Munich Agreement, occupied Czechoslovakia, and seized Memel from Lithuania.","迫使英、法徹底放棄綏靖政策並向波蘭提供軍事保證，大戰一觸即發。","Forced Britain and France to abandon Appeasement and guarantee Poland's security.","versailles_de","CZ,LT","czech_39",50.08,14.43,"布拉格（德軍吞併捷克全境）","Prague (Occupation of Czechoslovakia)",""),
+    E(59,1938,2,"1939年5月","May 1939","德、意簽訂《鋼約》","Signing of the Pact of Steel","tot","德國與意大利締結正式軍事同盟，承諾在戰爭中無條件互相支援。","Germany and Italy signed a formal military alliance pledging unconditional mutual support.","鞏固歐洲軸心國的軍事綁定，增強希特拉發動全面戰爭的信心。","Locked Italy and Germany into a military alliance, boosting Hitler's confidence for war.","eu_c","DE,IT","",52.52,13.4,"柏林（德意簽署鋼約）","Berlin (Pact of Steel)",""),
+    E(60,1938,2,"1939年8月","Aug 1939","簽署《德蘇互不侵犯條約》","Nazi-Soviet Non-Aggression Pact","tot","德、蘇公開承諾互不侵犯，並簽訂秘密條款協議瓜分波蘭及東歐勢力範圍。","Germany and the USSR pledged non-aggression and secretly agreed to partition Poland.","徹底清除希特拉進攻波蘭時兩線作戰的障礙，直接促成二戰爆發。","Eliminated Hitler's fear of a two-front war when attacking Poland, directly triggering WWII.","eu_e","DE,RU,PL","",55.75,37.62,"莫斯科（德蘇互不侵犯條約）","Moscow (Nazi-Soviet Pact)",""),
+    E(61,1938,2,"1939年9月","Sep 1939","德國入侵波蘭，二戰爆發","German Invasion of Poland & WWII","tot","德國於 9 月 1 日發動閃擊戰入侵波蘭，英、法於 9 月 3 日對德宣戰。","Germany invaded Poland on 1 Sept 1939; Britain and France declared war on 3 Sept.","第二次世界大戰正式全面爆發，蘇聯亦隨即按秘密協議進佔波蘭東部。","Formally began WWII in Europe; the USSR soon invaded eastern Poland under the secret pact.","versailles_de","DE,PL,GB,FR","",52.23,21.01,"華沙／但澤（德軍閃擊入侵波蘭）","Warsaw / Danzig (Invasion of Poland)","poland_39"),
+    E(62,1938,2,"1940年4–6月","Apr–Jun 1940","德軍攻陷西歐多國，法國投降","Fall of Western Europe & France","tot","德軍閃擊丹麥、挪威、荷蘭、比利時並攻陷法國，意大利亦趁機參戰。","Germany overran Denmark, Norway, the Low Countries, and France; Italy entered the war.","歐洲大陸幾乎全數落入軸心國控制，僅餘英國孤軍作戰。","Placed most of continental Europe under Axis rule, leaving Britain fighting alone.","eu_w","FR,BE,NL,DK,NO","",48.86,2.35,"巴黎淪陷（軸心國閃擊西歐）","Fall of Paris (Blitzkrieg in West)","axis_west"),
+    E(63,1938,2,"1940年9月","Sep 1940","德、意、日簽署《三國公約》","Signing of the Tripartite Pact","tot","德、意、日正式締結軍事同盟，劃分歐亞勢力範圍並威懾美國。","Germany, Italy, and Japan formed the Axis military alliance to divide Eurasia and deter the US.","正式確立軸心國軍事集團，加劇歐亞兩大戰場的連動。","Consolidated the Axis bloc and connected the European and Asia-Pacific theatres.","eurasia","DE,IT,JP","",52.52,13.4,"柏林（德意日簽署三國公約）","Berlin (Tripartite Pact)",""),
+    E(64,1938,2,"1941年6月","Jun 1941","德國入侵蘇聯（巴巴羅薩行動）","Operation Barbarossa (Invasion of USSR)","tot","希特拉撕毀《德蘇互不侵犯條約》，全面出兵進攻蘇聯。","Hitler broke the Nazi-Soviet Pact and launched a massive three-pronged invasion of the USSR.","迫使蘇聯加入同盟國陣營，歐洲戰事進一步擴大為東西兩線大戰。","Brought the USSR into the Allied camp and opened the decisive Eastern Front.","eu_e","DE,RU","",55.75,37.62,"蘇聯戰場（德軍巴巴羅薩行動）","Eastern Front (Operation Barbarossa)","barbarossa"),
+    E(65,1938,2,"1941年8月","Aug 1941","發表《大西洋憲章》","Issuance of the Atlantic Charter","colsec","美、英兩國領袖會面並發表憲章，確立打倒納粹與戰後和平合作的原則。","Roosevelt and Churchill issued the Atlantic Charter outlining post-war peace principles.","奠定同盟國共同作戰的理念基礎，亦成為日後成立聯合國的藍圖。","Laid the ideological foundation of the Allies and the blueprint for the United Nations.","atlantic","US,GB","",47.25,-53.96,"紐芬蘭海域（美英發表大西洋憲章）","Newfoundland (Atlantic Charter)",""),
+    E(66,1938,2,"1941年12月","Dec 1941","日本偷襲珍珠港，美國參戰","Attack on Pearl Harbor & US Entry","tot","日本偷襲美國珍珠港，美國對日宣戰，德、意隨即對美宣戰。","Japan attacked Pearl Harbor; the USA declared war on Japan, and Germany/Italy declared war on the US.","美國正式全面參戰，歐洲與太平洋戰場正式合流為全球大戰。","Brought the USA fully into WWII, merging European and Pacific wars into a global conflict.","pacific","JP,US","",21.35,-157.95,"夏威夷珍珠港（日軍偷襲）","Pearl Harbor, Hawaii (Japanese Attack)","pac_axis"),
+    E(67,1938,2,"1943年1–12月","Jan–Dec 1943","盟國召開連串戰時會議","Allied Wartime Conferences (1943)","colsec","盟國先後召開加薩布蘭卡、莫斯科、開羅及德黑蘭會議，協調反攻與戰後安排。","Allies held Casablanca, Moscow, Cairo, and Tehran Conferences to plan counter-offensives and peace.","確立盟國全面反攻策略，並正式確認戰後籌組聯合國以維持和平。","Coordinated Allied counter-offensives and formally agreed to establish the United Nations.","med","US,GB,RU,CN","",30.04,31.24,"開羅與德黑蘭（盟國戰時會議）","Cairo & Tehran Conferences",""),
+    E(68,1938,2,"1944年6–8月","Jun–Aug 1944","諾曼第登陸戰與解放巴黎","Normandy Landings (D-Day) & Paris","tot","美、英等盟軍於法國諾曼第登陸開闢西線戰場，並成功解放巴黎。","Allied troops landed in Normandy, France, opening the Western Front and liberating Paris.","形成對納粹德國東西夾擊之勢，加速軸心國在歐洲戰場的潰敗。","Caught Nazi Germany in a two-front pincer with Soviet forces, hastening Axis defeat.","eu_w","FR,GB,DE","",49.34,-0.7,"法國諾曼第（盟軍登陸反攻）","Normandy, France (D-Day Landings)","allied_eu"),
+    E(69,1938,2,"1944年7月","Jul 1944","布雷頓森林會議召開","Bretton Woods Conference","econ","美國與盟國商討戰後經濟重建，確立國際貨幣基金與世界銀行等金融體制。","44 Allied nations met in the US to establish the IMF and World Bank for post-war stability.","旨在避免重蹈一戰後經濟崩潰與大衰退的覆轍，穩定戰後國際經濟秩序。","Prevented a repeat of interwar economic collapse by stabilizing post-war international finance.","atlantic","US,GB","",44.25,-71.44,"美國布雷頓森林（確立戰後金融體制）","Bretton Woods, USA (IMF & World Bank)",""),
+    E(70,1945,2,"1945年2月","Feb 1945","雅爾達會議召開","Yalta Conference","colsec","美、英、蘇三國領袖商討分區佔領德國、成立聯合國及蘇聯對日作戰條件。","The 'Big Three' agreed on occupying Germany in four zones, founding the UN, and Soviet entry against Japan.","加速德國敗亡與戰後秩序規劃，但美蘇對東歐的利益分歧已埋下冷戰伏線。","Shaped the post-war order, though US-Soviet friction over Eastern Europe sowed Cold War seeds.","eu_e","RU,DE,PL","",44.5,34.17,"克里米亞雅爾達（三巨頭會議）","Yalta, Crimea (Big Three Conference)",""),
+    E(71,1945,2,"1945年5月","May 1945","德國無條件投降","Unconditional Surrender of Germany","tot","蘇軍攻入柏林、希特拉自殺後，德國於 5 月宣布無條件投降。","After Soviet troops captured Berlin and Hitler committed suicide, Germany surrendered in May 1945.","標誌納粹極權政權徹底覆亡，第二次世界大戰歐洲戰事正式結束。","Marked the fall of Nazi Germany and the formal end of WWII in Europe.","eu_c","DE,RU","",52.52,13.4,"柏林（德國無條件投降，歐戰結束）","Berlin (V-E Day Surrender)","allied_eu"),
+    E(72,1945,2,"1945年6月","Jun 1945","簽署《聯合國憲章》","Signing of the United Nations Charter","colsec","51 個國家於三藩市簽署憲章，聯合國並於同年 10 月正式成立。","51 nations signed the UN Charter in San Francisco; the UN was founded in October 1945.","吸取國聯失敗教訓，建立更具約束力的國際集體安全組織以防止世界大戰重演。","Built a stronger collective security organization with major-power participation to replace the League.","atlantic","US,RU,GB,CN,FR","",37.77,-122.42,"美國三藩市（簽署聯合國憲章）","San Francisco (UN Charter Signed)",""),
+    E(73,1945,2,"1945年7–8月","Jul–Aug 1945","波茨坦會議召開","Potsdam Conference","colsec","美、英、蘇領袖落實處置戰後德國細節，並發表《波茨坦公告》促請日本投降。","Allied leaders finalized German occupation policies and issued the Potsdam Declaration to Japan.","確認戰後歐洲分治格局，同時因原子彈與意識形態分歧加劇美蘇對立。","Confirmed post-war German division while atomic diplomacy deepened US-Soviet mistrust.","eu_c","DE,RU","",52.4,13.06,"德國波茨坦（戰後安排會議）","Potsdam, Germany (Post-war Settlement)",""),
+    E(74,1945,2,"1945年8月","Aug 1945","美軍投擲原子彈，日本無條件投降","Atomic Bombings & Surrender of Japan","tot","美軍先後於廣島及長崎投下原子彈，日本於 8 月 15 日宣布無條件投降。","The USA dropped atomic bombs on Hiroshima and Nagasaki; Japan surrendered unconditionally on 15 Aug.","標誌軸心國全面覆亡，第二次世界大戰正式結束，世界步入核時代與冷戰。","Ended the Second World War completely and ushered in the Nuclear Age and the Cold War.","asia_pac","JP,US","",34.39,132.46,"廣島與長崎（日本無條件投降）","Hiroshima & Nagasaki (Japan Surrenders)","pac_allied")
+  ];
+
+  const PROJ_SCALE = 200, PROJ_CX = 600, PROJ_CY = 435, WORLD_W = 2 * Math.PI * PROJ_SCALE;
+  function projectLL(lon, lat) {
+    const cLat = Math.max(-78, Math.min(81, lat));
+    return {
+      x: PROJ_CX + PROJ_SCALE * (lon * Math.PI / 180),
+      y: PROJ_CY - PROJ_SCALE * Math.log(Math.tan(Math.PI / 4 + (cLat * Math.PI / 180) / 2))
+    };
+  }
+  function ringToPath(rawPts, closeRing) {
+    if (!rawPts || rawPts.length < 2) return "";
+    const pts = unwrapRingLongitudes(rawPts);
+    let d = "";
+    for (let i = 0; i < pts.length; i++) {
+      const p = projectLL(pts[i].lon, pts[i].lat);
+      d += (i === 0 ? "M" : "L") + p.x.toFixed(2) + "," + p.y.toFixed(2);
+    }
+    return closeRing ? d + "Z" : d;
+  }
+
+  const SUB_REGIONS = {
+    alsace: parseRing("5.95,49.45 6.55,49.32 7.05,49.15 7.62,49.02 8.21,48.97 7.98,48.55 7.75,48.18 7.56,47.56 7.12,47.48 6.96,47.92 7.05,48.42 6.55,48.75 6.08,49.02"),
+    rhineland: parseRing("6.05,51.82 6.78,51.82 7.22,51.18 7.62,50.35 8.15,49.82 8.42,49.15 8.28,48.35 7.95,47.65 7.62,47.62 7.82,48.35 8.18,48.98 7.55,49.05 6.95,49.22 6.38,49.48 6.12,50.15 6.0,50.78"),
+    ruhr: parseRing("6.62,51.66 7.18,51.74 7.84,51.66 7.92,51.36 7.32,51.28 6.68,51.34"),
+    bosnia: parseRing("15.75,45.22 16.9,45.18 18.45,45.08 19.35,44.82 19.52,43.92 18.92,43.22 18.42,42.68 17.6,42.98 16.85,43.55 16.15,44.2 15.72,44.8"),
+    sudeten: parseRing("12.12,50.32 12.95,50.62 14.1,50.92 15.35,50.88 16.65,50.45 17.85,50.15 17.65,49.65 16.85,49.85 15.2,50.42 13.85,50.38 12.85,49.95 12.6,49.3 13.65,48.65 14.8,48.68 16.2,48.78 16.1,49.05 14.3,48.95 13.15,49.35 12.25,49.85"),
+    versailles_loss: parseRing("18.02,54.82 18.88,54.45 18.95,53.55 18.45,52.85 17.95,51.65 16.65,51.68 16.28,52.45 16.95,53.25 17.45,53.95 17.85,54.55"),
+    austria_38: parseRing("9.55,47.52 10.5,47.55 12.15,47.72 13.4,48.52 15.0,48.98 16.95,48.4 17.1,47.72 16.45,46.85 14.7,46.48 12.8,46.65 11.1,46.85 9.75,47.02"),
+    czech_39: parseRing("12.4,50.1 14.2,50.55 16.4,50.15 18.3,49.85 17.8,48.95 16.0,48.85 14.1,48.85 12.8,49.45"),
+    manchuria: parseRing("119.5,49.8 123.5,53.3 127.5,50.1 130.8,48.4 134.8,48.3 134.1,45.2 131.0,42.6 128.0,41.4 124.3,40.0 121.2,38.9 119.8,40.1 118.2,42.5 117.5,46.8")
+  };
+
+  const VIEW_PRESETS = {
+    eu:{lon:14.5,lat:50.2,k:2.85}, eu_c:{lon:13.8,lat:50.3,k:3.65}, eu_w:{lon:5.2,lat:48.8,k:3.85}, eu_e:{lon:26.8,lat:52.0,k:3.10},
+    alsace:{lon:7.2,lat:48.7,k:4.70}, ruhr:{lon:7.2,lat:50.9,k:4.75}, schlieffen:{lon:4.8,lat:49.8,k:4.75}, versailles_de:{lon:13.8,lat:51.3,k:4.15},
+    north_sea:{lon:4.5,lat:53.0,k:4.10}, balkans:{lon:20.8,lat:43.0,k:4.45}, med:{lon:11.5,lat:40.5,k:3.35}, morocco:{lon:-4.5,lat:35.2,k:3.80},
+    e_africa:{lon:39.0,lat:10.5,k:2.85}, asia:{lon:123.5,lat:41.5,k:3.05}, asia_pac:{lon:133.5,lat:34.0,k:3.15}, pacific:{lon:175.0,lat:24.5,k:1.68},
+    atlantic:{lon:-38.0,lat:42.0,k:1.72}, eurasia:{lon:68.0,lat:44.0,k:1.48}
+  };
+
+  const OFFLINE_SHAPES = [
+    {c:"GB",r:"0.9,51.1 1.4,51.3 1.7,52.5 0.5,52.9 0.1,53.6 -0.4,54.5 -1.6,55.6 -2.1,55.8 -3.1,56.0 -2.0,57.0 -2.0,57.7 -3.8,57.9 -3.1,58.6 -5.0,58.6 -5.7,57.5 -5.6,56.5 -4.8,55.9 -5.0,54.8 -3.2,54.1 -3.1,53.4 -4.5,53.3 -4.2,52.8 -5.2,51.9 -4.1,51.6 -3.1,51.5 -5.2,50.1 -3.5,50.3 -1.9,50.7 0.2,50.8"},
+    {c:"IE",r:"-6.2,54.5 -5.5,54.3 -6.1,53.4 -6.0,52.6 -6.5,52.2 -8.2,51.8 -9.9,51.5 -10.3,52.1 -9.9,53.3 -10.1,54.0 -8.5,54.6 -7.4,55.3 -6.2,55.2"},
+    {c:"FR",r:"-4.8,48.4 -1.8,48.6 -1.6,49.6 -0.1,49.4 1.6,50.9 2.5,51.1 4.0,50.3 5.8,49.5 7.6,49.0 8.2,49.0 7.6,47.6 6.9,47.4 6.1,46.2 7.0,45.3 6.7,44.2 7.5,43.8 6.6,43.2 5.0,43.4 3.1,43.1 3.2,42.4 1.8,42.3 -0.5,42.8 -1.8,43.4 -1.2,44.6 -1.1,46.0 -2.3,47.3 -4.4,47.8"},
+    {c:"ES",r:"-9.2,43.0 -8.8,42.0 -7.4,37.2 -5.6,36.0 -4.4,36.7 -2.2,36.8 -0.4,38.3 0.1,38.8 0.8,40.7 2.2,41.4 3.2,42.4 1.8,42.3 -0.5,42.8 -1.8,43.4 -3.8,43.5 -6.0,43.6 -8.0,43.7"},
+    {c:"PT",r:"-8.8,42.0 -6.3,41.5 -6.9,40.2 -7.0,39.0 -7.4,37.2 -8.9,37.0 -9.5,38.8 -8.9,40.2"},
+    {c:"BE",r:"2.5,51.1 3.4,51.4 4.4,51.4 5.7,51.1 6.1,50.6 5.8,49.5 4.0,50.3"},
+    {c:"NL",r:"3.4,51.4 4.2,52.0 4.7,52.9 5.4,53.3 7.1,53.4 7.0,52.3 6.1,51.8 5.7,51.1 4.4,51.4"},
+    {c:"CH",r:"6.1,46.2 6.9,47.4 7.6,47.6 9.6,47.5 10.5,46.9 10.1,46.2 8.9,45.9 7.8,45.9 7.0,45.8"},
+    {c:"IT",r:"6.7,44.2 7.0,45.3 7.8,45.9 8.9,45.9 10.5,46.9 12.2,46.7 13.7,46.5 13.8,45.6 12.4,45.4 12.3,44.5 13.9,42.9 16.1,41.9 15.9,41.5 17.3,41.1 18.5,40.1 17.9,40.0 16.8,40.4 16.6,38.9 15.6,38.0 15.8,39.2 14.9,40.6 13.8,41.2 12.3,41.7 11.1,42.4 10.3,43.6 9.9,44.1 8.9,44.4 7.5,43.8"},
+    {c:"IT",r:"12.4,37.8 13.5,38.2 15.6,38.3 15.1,36.7 13.6,37.2"},
+    {c:"DK",r:"8.6,54.9 8.1,55.6 8.2,56.8 9.9,57.5 10.6,57.7 10.3,56.5 10.9,56.2 9.8,55.3 9.5,54.8"},
+    {c:"NO",r:"5.9,58.9 5.1,60.4 5.2,62.0 8.5,63.5 11.5,65.2 14.8,67.5 18.5,69.6 23.5,70.9 28.5,71.0 30.8,69.7 28.8,69.0 25.5,68.8 20.5,68.5 16.0,66.2 14.0,64.0 12.3,61.5 11.8,59.8 11.1,58.9 8.2,58.0"},
+    {c:"SE",r:"11.1,58.9 11.8,59.8 12.3,61.5 14.0,64.0 16.0,66.2 20.5,68.5 23.8,67.5 24.1,65.8 21.3,64.0 19.5,62.5 17.8,60.6 18.9,59.5 16.6,57.5 15.8,56.1 14.2,55.4 12.8,55.4 12.6,56.3 11.9,57.7"},
+    {c:"FI",r:"20.8,69.0 25.5,68.8 28.8,69.0 29.8,67.5 30.2,65.0 31.5,62.8 29.2,61.0 27.8,60.5 24.5,60.0 22.2,60.3 21.3,61.5 21.5,63.2 23.8,64.8 25.2,65.5 24.1,65.8 23.8,67.5"},
+    {c:"DE",r:"7.1,53.4 8.6,53.9 8.6,54.9 9.5,54.8 10.2,54.4 11.1,54.4 12.5,54.4 16.5,54.5 17.6,54.6 17.2,53.6 16.3,52.5 16.8,51.7 17.9,51.5 18.2,50.3 17.5,50.1 16.2,50.5 15.0,50.9 14.1,50.8 12.9,50.4 12.2,50.2 13.5,48.9 13.0,47.7 11.2,47.4 9.6,47.5 7.6,47.6 8.2,49.0 7.6,49.0 6.1,49.7 6.1,50.6 5.7,51.1 6.1,51.8 7.0,52.3"},
+    {c:"DE_EP",r:"19.3,54.3 20.0,54.9 21.2,55.2 22.8,54.8 22.7,53.6 20.8,53.4 19.4,53.6"},
+    {c:"PL",r:"17.6,54.6 18.7,54.6 19.3,54.3 19.4,53.6 20.8,53.4 22.7,53.6 24.5,55.0 26.5,55.2 27.2,53.8 26.5,51.5 25.8,49.2 22.6,49.1 20.0,49.2 18.8,49.5 18.2,50.3 17.9,51.5 16.8,51.7 16.3,52.5 17.2,53.6"},
+    {c:"CZ",r:"12.2,50.2 12.9,50.4 14.1,50.8 15.0,50.9 16.2,50.5 17.5,50.1 18.8,49.5 20.0,49.2 23.2,48.8 22.5,48.2 18.8,47.8 17.1,48.0 16.9,48.6 15.0,49.0 13.5,48.9"},
+    {c:"AT",r:"9.6,47.5 11.2,47.4 13.0,47.7 13.5,48.9 15.0,49.0 16.9,48.6 17.1,48.0 16.5,46.9 14.8,46.6 13.7,46.5 12.2,46.7 10.5,46.9"},
+    {c:"HU",r:"16.5,46.9 17.1,48.0 18.8,47.8 22.1,48.4 22.5,47.7 21.2,46.2 19.6,46.1 18.4,45.8 16.9,46.2"},
+    {c:"EE",r:"23.5,59.3 25.8,59.6 28.1,59.4 27.8,57.8 25.2,57.9 23.8,58.3"},
+    {c:"LV",r:"21.0,56.5 21.8,57.6 22.6,57.7 23.8,57.9 25.2,57.9 27.8,57.8 28.2,56.2 26.5,55.7 24.2,56.3 21.1,56.0"},
+    {c:"LT",r:"21.1,56.0 24.2,56.3 26.5,55.7 26.0,55.2 24.5,55.0 22.8,54.8 21.2,55.2"},
+    {c:"RO",r:"22.5,47.7 26.6,48.2 29.8,46.2 29.6,45.2 28.6,43.8 26.0,43.9 23.0,43.8 22.5,44.5 21.2,46.2"},
+    {c:"BG",r:"22.5,44.2 23.0,43.8 26.0,43.9 28.6,43.8 27.9,42.0 26.3,41.7 25.2,41.3 22.9,41.4 22.4,42.3"},
+    {c:"YU",r:"13.7,46.5 14.8,46.6 16.5,46.9 18.4,45.8 19.6,46.1 20.5,45.5 22.5,44.5 22.5,44.2 22.4,42.3 22.9,41.4 20.9,40.9 20.5,41.5 20.4,42.6 19.4,41.9 18.5,42.5 16.5,43.5 15.2,44.2 14.5,45.3 13.8,45.6"},
+    {c:"RS",r:"19.3,44.9 20.5,45.0 22.5,44.5 22.5,44.2 22.4,42.3 22.9,41.4 20.9,40.9 20.5,41.8 20.4,42.8 19.5,43.5"},
+    {c:"AL",r:"19.4,41.9 20.4,42.6 20.5,41.5 20.9,40.9 20.1,39.7 19.3,40.5"},
+    {c:"GR",r:"20.1,39.7 20.9,40.9 22.9,41.4 25.2,41.3 26.3,41.7 26.0,40.9 24.4,40.2 23.3,40.5 22.9,39.3 24.0,38.0 23.4,37.5 22.5,36.4 21.6,36.9 21.3,38.2 20.6,38.9"},
+    {c:"OT",r:"26.3,41.7 27.9,42.0 29.1,41.2 31.8,41.5 35.2,42.1 38.5,41.0 41.6,41.5 43.5,40.8 44.5,39.4 44.8,37.2 42.3,37.1 38.8,36.8 36.2,36.5 35.9,35.9 34.0,36.2 32.3,36.1 30.4,36.3 29.1,36.6 27.2,37.6 26.1,39.5 26.5,40.5 28.8,41.0 26.0,40.9"},
+    {c:"RU",r:"28.1,59.4 29.2,61.0 31.5,62.8 30.2,65.0 29.8,67.5 28.8,69.0 30.8,69.7 36.0,69.2 41.0,67.0 44.0,68.5 54.0,68.8 68.0,70.0 90.0,72.0 120.0,73.0 155.0,70.5 178.0,66.5 170.0,60.0 142.0,54.0 135.0,48.3 131.0,42.6 130.6,42.9 134.8,48.3 127.5,50.1 123.5,53.3 119.5,49.8 115.0,50.0 105.0,50.5 92.0,50.5 85.0,49.0 75.0,45.0 62.0,44.0 52.0,45.0 50.0,47.0 47.5,45.5 48.5,41.5 44.5,39.4 43.5,40.8 41.6,41.5 39.8,43.5 36.6,45.2 35.0,46.0 34.4,44.4 33.5,44.6 32.5,45.5 33.5,46.1 31.8,46.5 29.8,46.2 26.6,48.2 25.8,49.2 26.5,51.5 27.2,53.8 26.5,55.2 28.2,56.2 27.8,57.8"},
+    {c:"MA",r:"-5.8,35.8 -2.2,35.1 -1.2,32.5 -4.0,30.8 -8.8,27.7 -13.1,27.7 -11.2,29.5 -9.8,31.5 -7.6,33.6"},
+    {c:"TN",r:"8.6,36.9 10.2,37.3 11.1,37.0 10.6,35.8 11.1,34.8 10.1,33.8 11.5,33.1 9.5,30.3 7.6,33.0 8.2,34.6"},
+    {c:"DZ_LY",r:"-2.2,35.1 2.0,36.6 5.5,36.8 8.6,36.9 8.2,34.6 7.6,33.0 9.5,30.3 11.5,33.1 15.2,32.4 19.9,30.8 20.1,32.1 23.8,32.1 25.1,31.6 25.0,22.0 12.0,23.0 2.0,21.0 -5.0,25.0 -8.8,27.7 -4.0,30.8 -1.2,32.5"},
+    {c:"EG_ME",r:"25.1,31.6 29.9,31.2 32.3,31.3 34.5,31.5 35.1,33.1 35.9,35.9 38.8,36.8 44.8,37.2 48.0,30.0 51.0,24.0 58.0,22.5 54.0,17.0 43.5,12.6 41.5,16.0 38.0,22.0 35.5,24.0 34.0,28.0 32.6,29.9 34.0,22.0 25.0,22.0"},
+    {c:"ET",r:"36.5,14.3 38.5,15.5 40.0,14.5 42.5,12.5 43.2,11.5 47.8,11.2 51.2,11.8 49.5,8.0 45.0,2.0 41.8,-0.5 40.9,2.8 38.5,3.6 35.8,4.6 33.2,8.0 34.5,10.8 36.2,13.0"},
+    {c:"CN",r:"75.0,40.0 82.0,45.5 88.0,49.0 92.0,50.5 105.0,50.5 115.0,50.0 119.5,49.8 123.5,53.3 127.5,50.1 134.8,48.3 131.0,42.6 128.0,41.4 124.3,40.0 121.5,38.9 119.5,39.8 117.8,39.0 119.0,37.6 122.5,37.4 120.4,36.0 121.9,31.5 121.8,29.8 120.5,27.5 118.5,24.5 114.2,22.3 110.2,20.3 108.0,21.5 103.0,22.8 98.5,25.5 97.5,28.2 89.0,27.8 81.0,30.2 78.0,34.5"},
+    {c:"JP",r:"140.5,41.5 141.5,43.2 141.7,45.4 144.5,44.0 145.6,43.3 143.2,42.0 141.0,41.8"},
+    {c:"JP",r:"140.7,41.2 141.9,39.6 140.9,37.8 140.8,35.7 139.7,35.1 138.9,34.6 136.8,34.4 135.1,33.5 135.0,34.6 132.5,34.3 130.9,34.0 131.8,34.9 135.4,35.6 136.7,37.3 138.8,37.9 140.0,40.5"},
+    {c:"JP",r:"130.9,33.9 131.8,33.0 131.2,31.4 130.2,31.3 129.7,33.2"},
+    {c:"JP_KR",r:"124.3,40.0 128.0,41.4 130.6,42.3 129.3,38.8 129.5,35.5 128.5,34.8 126.3,34.4 126.5,37.2 125.2,38.7"},
+    {c:"SEA",r:"92.5,21.0 97.5,28.2 103.0,22.8 108.0,21.5 105.8,19.0 108.5,15.5 109.2,12.2 105.0,8.6 103.0,11.5 100.6,13.5 99.5,9.5 102.3,6.2 104.2,1.4 103.6,1.3 100.5,5.2 98.3,8.0 98.5,15.5 96.2,16.5 94.3,16.0"},
+    {c:"PH",r:"120.2,18.4 122.2,18.2 122.4,15.2 124.1,12.8 121.0,13.8 119.9,16.2"},
+    {c:"US",r:"-124.5,48.3 -110.0,49.0 -95.0,49.0 -88.0,48.0 -83.0,45.5 -82.5,42.5 -76.0,44.0 -70.0,47.0 -67.0,45.0 -70.0,43.0 -70.0,41.7 -74.0,40.6 -75.5,38.0 -75.5,35.2 -80.0,32.5 -81.2,28.5 -80.2,25.2 -81.8,25.5 -82.8,28.8 -85.0,29.7 -89.2,29.2 -94.0,29.6 -97.2,26.0 -100.0,28.0 -104.5,29.5 -109.0,31.3 -114.8,32.5 -117.1,32.5 -120.5,34.5 -122.5,37.8 -124.4,40.4 -124.2,44.5"}
+  ];
+
+  let topoWorld = null;
+  function decodeTopoArc(topo, arcIdx) {
+    const rev = arcIdx < 0, idx = rev ? (-arcIdx - 1) : arcIdx, raw = topo.arcs[idx], tf = topo.transform;
+    let x = 0, y = 0; const out = [];
+    for (let i = 0; i < raw.length; i++) {
+      const pt = raw[i]; x += pt[0]; y += pt[1];
+      out.push({ lon: tf ? x * tf.scale[0] + tf.translate[0] : x, lat: tf ? y * tf.scale[1] + tf.translate[1] : y });
+    }
+    if (rev) out.reverse();
+    return out;
+  }
+  function decodeTopoRing(topo, arcList) {
+    const pts = [];
+    for (let a = 0; a < arcList.length; a++) {
+      const seg = decodeTopoArc(topo, arcList[a]);
+      for (let i = 0; i < seg.length; i++) { if (i === 0 && pts.length > 0) continue; pts.push(seg[i]); }
+    }
+    return unwrapRingLongitudes(pts);
+  }
+  function ringCentroid(pts) {
+    let sx = 0, sy = 0, n = pts.length || 1;
+    for (let i = 0; i < pts.length; i++) { sx += pts[i].lon; sy += pts[i].lat; }
+    return { lon: sx / n, lat: sy / n };
+  }
+
+  function classifyTopoFeatureRing(isoNum, centroid, snapYr) {
+    const id = parseInt(isoNum, 10);
+    if (id === 643 && centroid.lon > 19.0 && centroid.lon < 23.2 && centroid.lat > 54.0 && centroid.lat < 55.6) return snapYr <= 1938 ? "DE" : "RU";
+    if (id === 250 && (centroid.lon < -12 || centroid.lon > 12 || centroid.lat < 40)) return "OTHER";
+    if (id === 826 && (centroid.lon < -15 || centroid.lon > 5 || centroid.lat < 48 || centroid.lat > 62)) return "OTHER";
+    if (id === 528 && (centroid.lon < 2 || centroid.lat < 49)) return "OTHER";
+
+    if (snapYr <= 1914) {
+      if (id === 276) return "DE";
+      if (id === 40 || id === 348 || id === 203 || id === 703 || id === 705 || id === 191) return "AH";
+      if (id === 70) return snapYr === 1914 ? "AH" : "OT";
+      if (id === 643 || id === 804 || id === 112 || id === 498 || id === 246 || id === 233 || id === 428 || id === 440 || id === 268 || id === 51 || id === 31 || id === 398 || id === 860 || id === 795 || id === 417 || id === 762) return "RU";
+      if (id === 616) return "PL_1914";
+      if (id === 792 || id === 760 || id === 368 || id === 422 || id === 275 || id === 376 || id === 400) return "OT";
+      if (id === 8 || id === 807) return snapYr < 1914 ? "OT" : (id === 8 ? "AL" : "RS");
+      if (id === 826 || id === 372) return "GB";
+      if (id === 392 || id === 410 || id === 408 || id === 158) return snapYr >= 1914 ? "JP" : (id === 392 ? "JP" : "CN");
+    }
+    if (snapYr === 1920 || snapYr === 1930) {
+      if (id === 616) return "PL_1920";
+      if (id === 203 || id === 703) return "CZ";
+      if (id === 705 || id === 191 || id === 70 || id === 688 || id === 499 || id === 807) return "YU";
+      if (id === 643 || id === 804 || id === 112 || id === 268 || id === 51 || id === 31 || id === 398 || id === 860 || id === 795 || id === 417 || id === 762) return "RU";
+      if (id === 498) return "RO";
+      if (id === 392 || id === 410 || id === 408 || id === 158) return "JP";
+    }
+    if (snapYr >= 1938) {
+      if (snapYr === 1938 && id === 616) return "PL_1920";
+      if (id === 203 || id === 703) return "CZ";
+      if (id === 705 || id === 191 || id === 70 || id === 688 || id === 499 || id === 807) return "YU";
+      if (id === 643 || id === 804 || id === 112 || id === 268 || id === 51 || id === 31 || id === 398 || id === 860 || id === 795 || id === 417 || id === 762 || (snapYr === 1945 && (id === 233 || id === 428 || id === 440 || id === 498))) return "RU";
+      if (snapYr === 1938 && (id === 392 || id === 410 || id === 408 || id === 158)) return "JP";
+      if (snapYr === 1938 && (id === 231 || id === 232 || id === 706)) return "ET";
+    }
+    const common = {276:"DE",250:"FR",826:"GB",372:"IE",380:"IT",40:"AT",348:"HU",616:"PL",246:"FI",233:"EE",428:"LV",440:"LT",642:"RO",100:"BG",688:"RS",499:"ME",8:"AL",300:"GR",792:"OT",56:"BE",528:"NL",442:"LU",208:"DK",578:"NO",752:"SE",756:"CH",724:"ES",620:"PT",504:"MA",788:"TN",231:"ET",156:"CN",392:"JP",840:"US"};
+    return common[id] || "OTHER";
+  }
+
+  function getPolityFill(code, snapYr, overlayMode) {
+    if (!code || code === "OTHER") return "#fbf7dc";
+    if (overlayMode === "axis_west" || overlayMode === "barbarossa" || overlayMode === "pac_axis") {
+      if ("DE,IT,AT,CZ,PL,DK,NO,NL,BE,FR,HU,RO,BG,JP".split(",").includes(code)) return "#cde3a8";
+      if ("GB,RU,US,CN".split(",").includes(code)) return "#c5cbe8";
+    }
+    if (overlayMode === "allied_eu" || overlayMode === "pac_allied") {
+      if ("GB,US,RU,FR,BE,NL,CN".split(",").includes(code)) return "#f4c2d7";
+      if ("DE,JP".split(",").includes(code)) return "#f5be6b";
+    }
+    if (snapYr <= 1914) {
+      const pre = {DE:"#f2a65a",DE_EP:"#f2a65a",AH:"#b86b9e",RU:"#4bb39a",OT:"#dfb07a",FR:"#d6e6f9",GB:"#cbd5f0",IT:"#cde5b3",RS:"#fde68a",BG:"#e9d5ff",RO:"#fed7aa",GR:"#bae6fd",BE:"#fef08a",AL:"#fecdd3"};
+      return pre[code] || "#fbf7dc";
+    }
+    if (snapYr === 1920) {
+      if ("FI,EE,LV,LT,PL,CZ,YU".split(",").includes(code)) return "#38a3dc";
+      const post = {DE:"#f2a65a",DE_EP:"#f2a65a",AT:"#c07aa8",HU:"#7dd3fc",RU:"#4bb39a",FR:"#e8f0fe",GB:"#dde3f7",IT:"#d9edc2",OT:"#e7c697"};
+      return post[code] || "#fbf7dc";
+    }
+    const iw = {DE:"#f4b460",DE_EP:"#f4b460",IT:"#d2e7b5",AT:"#eab0d5",CZ:"#95d1eb",PL:"#fed7aa",YU:"#bae6fd",RU:"#8dd3c7",FR:"#e2ecf9",GB:"#d4dcf4",JP:"#cde3a8",JP_KR:"#cde3a8",CN:"#dcdff2",US:"#dcebd8",ET:"#eab0d5"};
+    return iw[code] || "#fbf7dc";
+  }
+
+  let currentLang = "zh", currentIndex = 1, manualSnap = null, quizMode = false, playTimer = null;
+  const mapSvg = document.getElementById("map-svg");
+  const zoomRoot = document.getElementById("zoom-root");
+  const tileWest = document.getElementById("tile-west");
+  const tileCenter = document.getElementById("tile-center");
+  const tileEast = document.getElementById("tile-east");
+  const scrSeaG = document.getElementById("scr-sea-labels");
+  const scrCountryG = document.getElementById("scr-country-labels");
+  const scrPinG = document.getElementById("scr-pin-group");
+  const polandClip1914 = document.getElementById("poland-1914-clip");
+  const polandClip1920 = document.getElementById("poland-1920-clip");
+
+  tileWest.setAttribute("transform", "translate(" + (-WORLD_W).toFixed(2) + ",0)");
+  tileEast.setAttribute("transform", "translate(" + WORLD_W.toFixed(2) + ",0)");
+
+  function buildWorldBaseGroup(snapYr, activeCodes, overlayMode, updateClips) {
+    const outG = svgEl("g");
+    if (topoWorld && topoWorld.objects && topoWorld.objects.countries) {
+      const geoms = topoWorld.objects.countries.geometries;
+      const arcUsageCount = new Map(), arcPolities = new Map();
+      const registerRingArcs = function(ringArcs, polityCode) {
+        const eff = (polityCode === "PL_1914" || polityCode === "PL_1920") ? "HIST_PART" : polityCode;
+        for (let i = 0; i < ringArcs.length; i++) {
+          const ai = ringArcs[i], u = ai < 0 ? (-ai - 1) : ai;
+          arcUsageCount.set(u, (arcUsageCount.get(u) || 0) + 1);
+          if (!arcPolities.has(u)) arcPolities.set(u, new Set());
+          arcPolities.get(u).add(eff);
+        }
+      };
+      const glowLayer = svgEl("g"), fillLayer = svgEl("g"), borderLayer = svgEl("g"), coastLayer = svgEl("g");
+      let polandPathStr = "";
+      for (let g = 0; g < geoms.length; g++) {
+        const geom = geoms[g], iso = geom.id;
+        const polys = geom.type === "Polygon" ? [geom.arcs] : (geom.type === "MultiPolygon" ? geom.arcs : []);
+        for (let p = 0; p < polys.length; p++) {
+          const polyRings = polys[p], outerPts = decodeTopoRing(topoWorld, polyRings[0]), ctr = ringCentroid(outerPts);
+          if (ctr.lat < -60) continue;
+          const pCode = classifyTopoFeatureRing(iso, ctr, snapYr);
+          for (let r = 0; r < polyRings.length; r++) registerRingArcs(polyRings[r], pCode);
+          let dStr = ringToPath(outerPts, true);
+          for (let r = 1; r < polyRings.length; r++) dStr += ringToPath(decodeTopoRing(topoWorld, polyRings[r]), true);
+          if (!dStr) continue;
+          if (pCode === "PL_1914" || pCode === "PL_1920") { polandPathStr += dStr; continue; }
+          const fillCol = getPolityFill(pCode, snapYr, overlayMode), isFlash = activeCodes.includes(pCode);
+          fillLayer.appendChild(svgEl("path", { d:dStr, fill:fillCol, stroke:fillCol, class:isFlash?"polity-fill country-active-flash":"polity-fill" }));
+        }
+      }
+      if (snapYr <= 1914 && polandPathStr) {
+        if (updateClips) { polandClip1914.innerHTML = ""; polandClip1914.appendChild(svgEl("path", { d:polandPathStr })); }
+        const pg = svgEl("g", { "clip-path":"url(#poland-1914-clip)" });
+        pg.appendChild(svgEl("path", { d:ringToPath(parseRing("13.5,55.2 25.0,55.2 25.0,48.5 13.5,48.5"),true), fill:getPolityFill("RU",snapYr,overlayMode), stroke:getPolityFill("RU",snapYr,overlayMode), class:activeCodes.includes("RU")?"polity-fill country-active-flash":"polity-fill" }));
+        pg.appendChild(svgEl("path", { d:ringToPath(parseRing("13.8,55.2 19.7,54.5 22.8,54.4 22.8,53.4 20.3,53.2 19.2,52.8 18.2,52.3 18.1,51.4 19.16,50.23 17.5,49.8 13.8,50.5"),true), fill:getPolityFill("DE",snapYr,overlayMode), stroke:getPolityFill("DE",snapYr,overlayMode), class:activeCodes.includes("DE")?"polity-fill country-active-flash":"polity-fill" }));
+        pg.appendChild(svgEl("path", { d:ringToPath(parseRing("18.5,49.0 19.16,50.23 20.8,50.5 22.8,50.5 24.5,50.2 24.5,48.8"),true), fill:getPolityFill("AH",snapYr,overlayMode), stroke:getPolityFill("AH",snapYr,overlayMode), class:activeCodes.includes("AH")?"polity-fill country-active-flash":"polity-fill" }));
+        pg.appendChild(svgEl("path", { d:ringToPath(parseRing("22.7,53.5 20.3,53.2 19.2,52.8 18.2,52.3 18.1,51.4 19.16,50.23"),false), class:"border-dashdot" }));
+        pg.appendChild(svgEl("path", { d:ringToPath(parseRing("19.16,50.23 20.8,50.5 22.8,50.5 24.2,50.3"),false), class:"border-dashdot" }));
+        fillLayer.appendChild(pg);
+      }
+      if ((snapYr === 1920 || snapYr === 1930 || snapYr === 1938) && polandPathStr) {
+        if (updateClips) { polandClip1920.innerHTML = ""; polandClip1920.appendChild(svgEl("path", { d:polandPathStr })); }
+        const ig = svgEl("g", { "clip-path":"url(#poland-1920-clip)" });
+        const plF = getPolityFill("PL",snapYr,overlayMode), deF = getPolityFill("DE",snapYr,overlayMode);
+        ig.appendChild(svgEl("path", { d:ringToPath(parseRing("13.8,55.2 25.0,55.2 25.0,48.5 13.8,48.5"),true), fill:plF, stroke:plF, class:activeCodes.includes("PL")?"polity-fill country-active-flash":"polity-fill" }));
+        ig.appendChild(svgEl("path", { d:ringToPath(parseRing("13.8,55.0 17.95,54.82 17.55,53.95 16.95,53.25 16.28,52.45 16.65,51.68 17.95,51.65 18.45,50.85 17.85,50.05 13.8,50.2"),true), fill:deF, stroke:deF, class:activeCodes.includes("DE")?"polity-fill country-active-flash":"polity-fill" }));
+        ig.appendChild(svgEl("path", { d:ringToPath(parseRing("19.15,54.45 23.0,54.45 22.85,53.55 20.65,53.35 19.35,53.58"),true), fill:deF, stroke:deF, class:activeCodes.includes("DE")?"polity-fill country-active-flash":"polity-fill" }));
+        ig.appendChild(svgEl("path", { d:ringToPath(parseRing("17.95,54.82 17.55,53.95 16.95,53.25 16.28,52.45 16.65,51.68 17.95,51.65 18.45,50.85 17.85,50.05"),false), class:"border-dashdot" }));
+        ig.appendChild(svgEl("path", { d:ringToPath(parseRing("19.22,54.38 19.35,53.58 20.65,53.35 22.85,53.55"),false), class:"border-dashdot" }));
+        fillLayer.appendChild(ig);
+      }
+      arcUsageCount.forEach(function(cnt, uIdx) {
+        const pts = decodeTopoRing(topoWorld, [uIdx]), ctr = ringCentroid(pts);
+        if (ctr.lat < -60) return;
+        const dArc = ringToPath(pts, false);
+        if (cnt === 1) { glowLayer.appendChild(svgEl("path",{d:dArc,class:"coast-glow"})); coastLayer.appendChild(svgEl("path",{d:dArc,class:"coast-line"})); }
+        else { const pS = arcPolities.get(uIdx); if (pS && pS.size > 1 && !(pS.size===2 && pS.has("DE") && pS.has("HIST_PART"))) borderLayer.appendChild(svgEl("path",{d:dArc,class:"border-dashdot"})); }
+      });
+      outG.appendChild(glowLayer); outG.appendChild(fillLayer); outG.appendChild(borderLayer); outG.appendChild(coastLayer);
+      return outG;
+    }
+
+    const glowG = svgEl("g"), fillG = svgEl("g"), coastG = svgEl("g");
+    for (let i = 0; i < OFFLINE_SHAPES.length; i++) {
+      const item = OFFLINE_SHAPES[i];
+      let code = item.c;
+      if (snapYr <= 1914) {
+        if (code === "IE") code = "GB";
+        if ("AT,HU,CZ".split(",").includes(code)) code = "AH";
+        if (code === "YU") continue;
+        if ("FI,EE,LV,LT,PL".split(",").includes(code)) code = "RU";
+      } else {
+        if (code === "RS" && snapYr >= 1920) continue;
+        if (code === "DE_EP") code = snapYr === 1945 ? "RU" : "DE";
+      }
+      const d = ringToPath(parseRing(item.r), true), fillCol = getPolityFill(code, snapYr, overlayMode), isFlash = activeCodes.includes(code);
+      glowG.appendChild(svgEl("path", { d:d, class:"coast-glow" }));
+      fillG.appendChild(svgEl("path", { d:d, fill:fillCol, stroke:"#575c66", "stroke-dasharray":"4,2,1,2", class:isFlash?"polity-fill country-active-flash":"polity-fill" }));
+      coastG.appendChild(svgEl("path", { d:d, class:"coast-line", style:"stroke-opacity:0.55" }));
+    }
+    outG.appendChild(glowG); outG.appendChild(fillG); outG.appendChild(coastG);
+    return outG;
+  }
+
+  const LABELS_PRE1919 = [
+    {lon:11.4,lat:51.2,span:6.5,pri:1,zh:"德意志帝國",en:"German Empire"},{lon:17.2,lat:47.4,span:7.2,pri:1,zh:"奧匈帝國",en:"Austria-Hungary"},
+    {lon:32.5,lat:54.5,span:14.0,pri:1,zh:"沙俄帝國",en:"Russian Empire"},{lon:33.5,lat:39.0,span:9.0,pri:1,zh:"鄂圖曼帝國",en:"Ottoman Empire"},
+    {lon:2.2,lat:46.6,span:5.8,pri:1,zh:"法國",en:"France"},{lon:-1.8,lat:52.8,span:3.4,pri:1,zh:"英國",en:"Britain"},
+    {lon:12.6,lat:42.7,span:3.6,pri:1,zh:"意大利",en:"Italy"},{lon:-3.7,lat:40.0,span:5.5,pri:2,zh:"西班牙",en:"Spain"},
+    {lon:20.8,lat:43.8,span:2.2,pri:2,zh:"塞爾維亞",en:"Serbia"},{lon:25.2,lat:42.7,span:3.2,pri:2,zh:"保加利亞",en:"Bulgaria"},
+    {lon:25.2,lat:45.5,span:3.4,pri:2,zh:"羅馬尼亞",en:"Romania"},{lon:22.2,lat:39.2,span:2.4,pri:3,zh:"希臘",en:"Greece"},
+    {lon:4.5,lat:50.65,span:1.9,pri:2,zh:"比利時",en:"Belgium"},{lon:5.5,lat:52.3,span:1.8,pri:3,zh:"荷蘭",en:"Netherlands"},
+    {lon:8.2,lat:46.8,span:2.1,pri:3,zh:"瑞士",en:"Switzerland"},{lon:9.3,lat:56.0,span:1.8,pri:3,zh:"丹麥",en:"Denmark"},
+    {lon:-6.2,lat:32.5,span:4.5,pri:2,zh:"摩洛哥",en:"Morocco"},{lon:9.5,lat:34.8,span:1.9,pri:3,zh:"突尼西亞",en:"Tunisia"},
+    {lon:108.0,lat:34.0,span:16.0,pri:1,zh:"中國",en:"China"},{lon:138.5,lat:36.4,span:4.2,pri:1,zh:"日本",en:"Japan"},{lon:-98.0,lat:39.0,span:22.0,pri:1,zh:"美國",en:"USA"}
+  ];
+
+  const LABELS_POST1919 = [
+    {lon:10.8,lat:51.1,span:5.8,pri:1,zh:"德國",en:"Germany"},{lon:21.0,lat:54.1,span:2.5,pri:2,zh:"東普魯士",en:"E. Prussia"},
+    {lon:20.6,lat:51.8,span:5.4,pri:1,zh:"波蘭",en:"Poland"},{lon:15.6,lat:49.55,span:5.2,pri:2,zh:"捷克斯洛伐克",en:"Czechoslovakia"},
+    {lon:14.2,lat:47.45,span:3.6,pri:2,zh:"奧地利",en:"Austria"},{lon:19.4,lat:47.05,span:3.5,pri:2,zh:"匈牙利",en:"Hungary"},
+    {lon:18.6,lat:44.0,span:4.4,pri:2,zh:"南斯拉夫",en:"Yugoslavia"},{lon:26.2,lat:62.5,span:4.6,pri:2,zh:"芬蘭",en:"Finland"},
+    {lon:25.6,lat:58.8,span:2.3,pri:3,zh:"愛沙尼亞",en:"Estonia"},{lon:24.8,lat:56.9,span:2.8,pri:3,zh:"拉脫維亞",en:"Latvia"},
+    {lon:23.9,lat:55.3,span:2.6,pri:3,zh:"立陶宛",en:"Lithuania"},{lon:35.5,lat:54.5,span:16.0,pri:1,zh:"蘇聯",en:"USSR"},
+    {lon:2.2,lat:46.6,span:5.8,pri:1,zh:"法國",en:"France"},{lon:-1.8,lat:52.8,span:3.4,pri:1,zh:"英國",en:"Britain"},
+    {lon:12.6,lat:42.7,span:3.6,pri:1,zh:"意大利",en:"Italy"},{lon:-3.7,lat:40.0,span:5.5,pri:2,zh:"西班牙",en:"Spain"},
+    {lon:9.3,lat:56.0,span:1.8,pri:3,zh:"丹麥",en:"Denmark"},{lon:4.5,lat:50.65,span:1.9,pri:2,zh:"比利時",en:"Belgium"},
+    {lon:5.5,lat:52.3,span:1.8,pri:3,zh:"荷蘭",en:"Netherlands"},{lon:8.2,lat:46.8,span:2.1,pri:3,zh:"瑞士",en:"Switzerland"},
+    {lon:25.2,lat:45.8,span:3.8,pri:3,zh:"羅馬尼亞",en:"Romania"},{lon:25.2,lat:42.7,span:3.2,pri:3,zh:"保加利亞",en:"Bulgaria"},
+    {lon:33.2,lat:39.1,span:8.5,pri:2,zh:"土耳其",en:"Turkey"},{lon:39.2,lat:8.8,span:6.5,pri:2,zh:"阿比西尼亞",en:"Abyssinia"},
+    {lon:108.0,lat:34.0,span:16.0,pri:1,zh:"中國",en:"China"},{lon:138.5,lat:36.4,span:4.2,pri:1,zh:"日本",en:"Japan"},{lon:-98.0,lat:39.0,span:22.0,pri:1,zh:"美國",en:"USA"}
+  ];
+
+  const SEA_LABELS = [
+    {lon:-16.0,lat:47.0,zh:"大 西 洋",en:"Atlantic Ocean"},{lon:16.5,lat:35.3,zh:"地 中 海",en:"Mediterranean Sea"},
+    {lon:19.6,lat:56.3,zh:"波羅的海",en:"Baltic Sea"},{lon:34.0,lat:43.3,zh:"黑 海",en:"Black Sea"},
+    {lon:3.0,lat:56.0,zh:"北 海",en:"North Sea"},{lon:162.0,lat:21.5,zh:"太 平 洋",en:"Pacific Ocean"}
+  ];
+
+  function addCurvedArrow(c, lon1, lat1, lon2, lat2, bend, color, markerId, dashed) {
+    const p1 = projectLL(lon1, lat1), p2 = projectLL(lon2, lat2);
+    const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2, dx = p2.x - p1.x, dy = p2.y - p1.y;
+    c.appendChild(svgEl("path", { d:"M"+p1.x.toFixed(1)+","+p1.y.toFixed(1)+" Q"+(mx-dy*bend).toFixed(1)+","+(my+dx*bend).toFixed(1)+" "+p2.x.toFixed(1)+","+p2.y.toFixed(1), fill:"none", stroke:color, "stroke-width":"2.2", "vector-effect":"non-scaling-stroke", "stroke-dasharray":dashed?"6,4":null, "marker-end":markerId?"url(#"+markerId+")":null }));
+  }
+  function addAllianceLine(c, lon1, lat1, lon2, lat2, color) {
+    const p1 = projectLL(lon1, lat1), p2 = projectLL(lon2, lat2);
+    c.appendChild(svgEl("line", { x1:p1.x, y1:p1.y, x2:p2.x, y2:p2.y, stroke:color, "stroke-width":"2.8", "vector-effect":"non-scaling-stroke" }));
+  }
+
+  function buildThematicLayer(ev) {
+    const g = svgEl("g"), m = ev.ov;
+    if (m==="two_blocs"||m==="triple_alliance") { addAllianceLine(g,13.4,52.5,16.4,48.2,"#2e7d32"); addAllianceLine(g,16.4,48.2,12.5,41.9,"#2e7d32"); addAllianceLine(g,13.4,52.5,12.5,41.9,"#2e7d32"); }
+    if (m==="two_blocs") { addAllianceLine(g,-0.1,51.5,2.35,48.86,"#e11d74"); addAllianceLine(g,-0.1,51.5,30.3,59.9,"#e11d74"); addAllianceLine(g,2.35,48.86,30.3,59.9,"#e11d74"); }
+    if (m==="franco_russian") addAllianceLine(g,2.35,48.86,30.3,59.9,"#e11d74");
+    if (m==="alliances_early") { addAllianceLine(g,13.4,52.5,16.4,48.2,"#2e7d32"); addAllianceLine(g,13.4,52.5,30.3,59.9,"#2e7d32"); }
+    if (m==="schlieffen") { addCurvedArrow(g,6.8,51.2,1.8,49.2,-0.25,"#dc2626","arrow-red",false); addCurvedArrow(g,6.6,50.5,2.35,48.85,-0.22,"#dc2626","arrow-red",false); addCurvedArrow(g,6.5,49.8,3.4,48.7,-0.18,"#dc2626","arrow-red",false); }
+    if (m==="versailles") {
+      g.appendChild(svgEl("path",{d:ringToPath(SUB_REGIONS.rhineland,true),fill:"url(#rhine-dots)",stroke:"#15803d","stroke-width":"1.2","vector-effect":"non-scaling-stroke"}));
+      g.appendChild(svgEl("path",{d:ringToPath(SUB_REGIONS.alsace,true),fill:"#fde047",stroke:"#b45309","stroke-width":"1.2","vector-effect":"non-scaling-stroke"}));
+      addCurvedArrow(g,7.3,48.4,4.8,48.1,-0.2,"#9333ea","arrow-purple",false); addCurvedArrow(g,17.8,52.6,20.4,52.1,0.2,"#9333ea","arrow-purple",false);
+    }
+    if (m==="poland_39") { addCurvedArrow(g,14.5,52.5,20.5,52.2,0.15,"#dc2626","arrow-red",false); addCurvedArrow(g,19.8,54.2,20.8,52.6,-0.15,"#dc2626","arrow-red",false); addCurvedArrow(g,28.5,52.5,22.2,52.2,-0.1,"#1e3a8a","arrow-blue",true); }
+    if (m==="axis_west") { addCurvedArrow(g,9.5,53.8,9.5,56.5,-0.1,"#dc2626","arrow-red",false); addCurvedArrow(g,9.8,54.5,10.5,59.8,0.12,"#dc2626","arrow-red",false); addCurvedArrow(g,7.2,51.2,4.6,52.1,0.12,"#dc2626","arrow-red",false); addCurvedArrow(g,6.8,50.2,2.35,48.86,-0.18,"#dc2626","arrow-red",false); }
+    if (m==="barbarossa") { addCurvedArrow(g,21.0,53.2,30.2,59.8,-0.12,"#dc2626","arrow-red",false); addCurvedArrow(g,21.5,52.1,37.5,55.7,0.08,"#dc2626","arrow-red",false); addCurvedArrow(g,22.5,50.2,30.5,50.4,0.12,"#dc2626","arrow-red",false); }
+    if (m==="allied_eu") { addCurvedArrow(g,-1.2,50.8,-0.4,49.3,0.1,"#1e3a8a","arrow-blue",false); addCurvedArrow(g,-0.3,49.2,2.35,48.86,0.1,"#1e3a8a","arrow-blue",false); addCurvedArrow(g,2.5,48.9,10.5,51.2,-0.12,"#1e3a8a","arrow-blue",false); addCurvedArrow(g,34.0,55.2,14.0,52.5,-0.12,"#1e3a8a","arrow-blue",false); addCurvedArrow(g,31.0,49.5,16.5,48.2,0.12,"#1e3a8a","arrow-blue",false); addCurvedArrow(g,14.2,40.8,12.5,44.2,-0.12,"#1e3a8a","arrow-blue",false); }
+    if (m==="pac_axis") { addCurvedArrow(g,140.0,35.5,202.05,21.35,-0.15,"#dc2626","arrow-red",false); addCurvedArrow(g,121.5,24.5,121.0,15.0,-0.15,"#dc2626","arrow-red",false); addCurvedArrow(g,109.5,18.2,104.0,1.4,0.18,"#dc2626","arrow-red",false); }
+    if (m==="pac_allied") { addCurvedArrow(g,202.05,21.35,142.0,24.8,0.15,"#1e3a8a","arrow-blue",false); addCurvedArrow(g,141.5,25.0,132.5,34.3,0.12,"#1e3a8a","arrow-blue",false); addCurvedArrow(g,126.0,51.5,125.0,43.5,0.1,"#1e3a8a","arrow-blue",false); }
+    return g;
+  }
+
+  let cam = { tx:0, ty:0, k:2.2 }, animFrame = null;
+  function getMinZoom() { return Math.max(1.08, ((mapSvg.clientWidth || 800) + 6) / WORLD_W); }
+  function normalizeCamera() {
+    const w = mapSvg.clientWidth || 800, h = mapSvg.clientHeight || 520, minK = getMinZoom();
+    if (cam.k < minK) cam.k = minK;
+    if (cam.k > 18) cam.k = 18;
+    const periodPx = WORLD_W * cam.k;
+    let cx = (w / 2 - cam.tx) / cam.k;
+    while (cx < PROJ_CX - WORLD_W / 2) { cx += WORLD_W; cam.tx -= periodPx; }
+    while (cx >= PROJ_CX + WORLD_W / 2) { cx -= WORLD_W; cam.tx += periodPx; }
+    const topY = projectLL(0, 77).y * cam.k, botY = projectLL(0, -58).y * cam.k;
+    const maxTy = 40 - topY, minTy = h - 40 - botY;
+    if (minTy < maxTy) cam.ty = Math.max(minTy, Math.min(maxTy, cam.ty));
+  }
+
+  function bestScreenPoint(lon, lat, w) {
+    const p = projectLL(lon, lat), periodPx = WORLD_W * cam.k;
+    let bestX = p.x * cam.k + cam.tx, bestDist = Math.abs(bestX - w / 2);
+    for (let s = -2; s <= 2; s++) {
+      if (s === 0) continue;
+      const cx = bestX + s * periodPx, d = Math.abs(cx - w / 2);
+      if (d < bestDist) { bestDist = d; bestX = cx; }
+    }
+    return { x:bestX, y:p.y * cam.k + cam.ty };
+  }
+  function boxesOverlap(a, b) { return !(a.x2 < b.x1 || a.x1 > b.x2 || a.y2 < b.y1 || a.y1 > b.y2); }
+
+  function updateScreenSpaceOverlay() {
+    const w = mapSvg.clientWidth || 800, h = mapSvg.clientHeight || 520, zh = currentLang === "zh";
+    const ev = EVENTS[currentIndex], snapYr = manualSnap || ev.snap;
+    scrSeaG.innerHTML = ""; scrCountryG.innerHTML = ""; scrPinG.innerHTML = "";
+    const placedBoxes = [];
+
+    const pinScr = bestScreenPoint(ev.lon, ev.lat, w);
+    scrPinG.appendChild(svgEl("circle", { cx:pinScr.x.toFixed(1), cy:pinScr.y.toFixed(1), r:"5", class:"scr-pin-ring" }));
+    scrPinG.appendChild(svgEl("circle", { cx:pinScr.x.toFixed(1), cy:pinScr.y.toFixed(1), r:"3.8", fill:"#dc2626", stroke:"#ffffff", "stroke-width":"1.6" }));
+
+    const pinText = zh ? ev.pz : ev.pe, charW = zh ? 12.2 : 6.7, pillW = Math.max(116, Math.round(pinText.length * charW + 18)), pillH = 22;
+    const placeBelow = pinScr.y < 105, offsetY = placeBelow ? 28 : -30;
+    const clampedPillX = Math.max(pillW / 2 + 8, Math.min(w - pillW / 2 - 8, pinScr.x)), pillCenterY = pinScr.y + offsetY;
+    scrPinG.appendChild(svgEl("line", { x1:pinScr.x.toFixed(1), y1:(pinScr.y+(placeBelow?4:-4)).toFixed(1), x2:clampedPillX.toFixed(1), y2:(pillCenterY+(placeBelow?-pillH/2:pillH/2)).toFixed(1), stroke:"#13294b", "stroke-width":"1.6" }));
+    const callout = svgEl("g", { class:"scr-callout" });
+    callout.appendChild(svgEl("rect", { x:(clampedPillX-pillW/2).toFixed(1), y:(pillCenterY-pillH/2).toFixed(1), width:pillW, height:pillH, rx:5, fill:"rgba(19,41,75,0.94)", stroke:"#fbbf24", "stroke-width":"1.3" }));
+    const ct = svgEl("text", { x:clampedPillX.toFixed(1), y:pillCenterY.toFixed(1), "text-anchor":"middle", "dominant-baseline":"central", fill:"#fef08a", "font-size":"11.8px", "font-weight":"700" });
+    ct.textContent = pinText; callout.appendChild(ct); scrPinG.appendChild(callout);
+
+    placedBoxes.push({ x1:pinScr.x-18, y1:pinScr.y-18, x2:pinScr.x+18, y2:pinScr.y+18 });
+    placedBoxes.push({ x1:clampedPillX-pillW/2-4, y1:pillCenterY-pillH/2-4, x2:clampedPillX+pillW/2+4, y2:pillCenterY+pillH/2+4 });
+
+    const baseLabels = snapYr <= 1914 ? LABELS_PRE1919 : LABELS_POST1919;
+    const sorted = baseLabels.slice().sort(function(a,b){ return a.pri - b.pri; });
+    const baseIdealFont = Math.min(14.2, 7.8 + Math.sqrt(cam.k) * 2.15);
+
+    for (let i = 0; i < sorted.length; i++) {
+      const lb = sorted[i];
+      if (snapYr === 1945 && lb.en === "E. Prussia") continue;
+      if (snapYr >= 1938 && snapYr < 1945 && lb.en === "Austria" && ev.id >= 56) continue;
+      const sp = bestScreenPoint(lb.lon, lb.lat, w);
+      if (sp.x < -40 || sp.x > w + 40 || sp.y < -20 || sp.y > h + 20) continue;
+      const txt = zh ? lb.zh : lb.en;
+      const countryPxW = (lb.span * Math.PI / 180) * PROJ_SCALE * cam.k * 0.84;
+      const perChar = zh ? 1.06 : 0.58;
+      const fontPx = Math.min(baseIdealFont, countryPxW / (txt.length * perChar), 14.2);
+      if (fontPx < 7.8) continue;
+      const estW = txt.length * fontPx * perChar + 6, estH = fontPx * 1.15;
+      const box = { x1:sp.x-estW/2, y1:sp.y-estH/2, x2:sp.x+estW/2, y2:sp.y+estH/2 };
+      let hit = false;
+      for (let b = 0; b < placedBoxes.length; b++) { if (boxesOverlap(box, placedBoxes[b])) { hit = true; break; } }
+      if (hit) continue;
+      placedBoxes.push(box);
+      const tEl = svgEl("text", { x:sp.x.toFixed(1), y:sp.y.toFixed(1), class:"scr-country-label", "font-size":fontPx.toFixed(1)+"px" });
+      tEl.textContent = txt; scrCountryG.appendChild(tEl);
+    }
+
+    const seaFont = Math.min(12.5, Math.max(9.0, 7.5 + Math.sqrt(cam.k) * 1.6));
+    for (let i = 0; i < SEA_LABELS.length; i++) {
+      const sl = SEA_LABELS[i], sp = bestScreenPoint(sl.lon, sl.lat, w);
+      if (sp.x < 10 || sp.x > w - 10 || sp.y < 15 || sp.y > h - 15) continue;
+      const txt = zh ? sl.zh : sl.en, estW = txt.length * seaFont * (zh ? 1.2 : 0.65);
+      const box = { x1:sp.x-estW/2, y1:sp.y-8, x2:sp.x+estW/2, y2:sp.y+8 };
+      let hit = false;
+      for (let b = 0; b < placedBoxes.length; b++) { if (boxesOverlap(box, placedBoxes[b])) { hit = true; break; } }
+      if (hit) continue;
+      const tEl = svgEl("text", { x:sp.x.toFixed(1), y:sp.y.toFixed(1), class:"scr-sea-label", "font-size":seaFont.toFixed(1)+"px" });
+      tEl.textContent = txt; scrSeaG.appendChild(tEl);
+    }
+  }
+
+  function applyCam() {
+    normalizeCamera();
+    zoomRoot.setAttribute("transform", "translate(" + cam.tx.toFixed(2) + "," + cam.ty.toFixed(2) + ") scale(" + cam.k.toFixed(4) + ")");
+    updateScreenSpaceOverlay();
+  }
+
+  function animateCameraToPreset(presetKey) {
+    const w = mapSvg.clientWidth || 800, h = mapSvg.clientHeight || 520;
+    const p = VIEW_PRESETS[presetKey] || VIEW_PRESETS.eu, pt = projectLL(p.lon, p.lat);
+    const vf = Math.min(1.12, Math.max(0.78, Math.min(w / 920, h / 540)));
+    const targetK = Math.max(getMinZoom(), Math.min(8.5, p.k * vf));
+    const curCenterWX = (w / 2 - cam.tx) / cam.k;
+    let deltaWX = pt.x - curCenterWX;
+    while (deltaWX > WORLD_W / 2) deltaWX -= WORLD_W;
+    while (deltaWX < -WORLD_W / 2) deltaWX += WORLD_W;
+    const destWX = curCenterWX + deltaWX, startWX = curCenterWX, startWY = (h / 2 - cam.ty) / cam.k, destWY = pt.y, startK = cam.k;
+    if (animFrame) cancelAnimationFrame(animFrame);
+    const startTime = performance.now(), dur = 480;
+    function step(now) {
+      const t = Math.min(1, (now - startTime) / dur), ease = 1 - Math.pow(1 - t, 3);
+      const curK = startK + (targetK - startK) * ease;
+      const wx = startWX + (destWX - startWX) * ease, wy = startWY + (destWY - startWY) * ease;
+      cam.k = curK; cam.tx = w / 2 - wx * curK; cam.ty = h / 2 - wy * curK;
+      applyCam();
+      if (t < 1) animFrame = requestAnimationFrame(step);
+    }
+    animFrame = requestAnimationFrame(step);
+  }
+
+  function zoomAroundPoint(factor, cx, cy) {
+    if (animFrame) cancelAnimationFrame(animFrame);
+    const wx = (cx - cam.tx) / cam.k, wy = (cy - cam.ty) / cam.k;
+    const newK = Math.max(getMinZoom(), Math.min(18, cam.k * factor));
+    cam.k = newK; cam.tx = cx - wx * newK; cam.ty = cy - wy * newK;
+    applyCam();
+  }
+
+  /* Mouse Pan & Wheel Zoom */
+  let isDragging = false, lastX = 0, lastY = 0;
+  mapSvg.addEventListener("mousedown", function(e) {
+    if (e.button !== 0) return;
+    if (animFrame) cancelAnimationFrame(animFrame);
+    isDragging = true; lastX = e.clientX; lastY = e.clientY;
+    mapSvg.classList.add("dragging");
+  });
+  window.addEventListener("mousemove", function(e) {
+    if (!isDragging) return;
+    cam.tx += e.clientX - lastX; cam.ty += e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    applyCam();
+  });
+  window.addEventListener("mouseup", function() { isDragging = false; mapSvg.classList.remove("dragging"); });
+  mapSvg.addEventListener("wheel", function(e) {
+    e.preventDefault();
+    const r = mapSvg.getBoundingClientRect();
+    zoomAroundPoint(e.deltaY < 0 ? 1.18 : 0.85, e.clientX - r.left, e.clientY - r.top);
+  }, { passive:false });
+
+  /* iPad / Touch Pan & Two-Finger Pinch Zoom */
+  let touchMode = 0, tLastX = 0, tLastY = 0, tLastDist = 0;
+  function getTouchDist(t1, t2) { return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY); }
+  mapSvg.addEventListener("touchstart", function(e) {
+    if (animFrame) cancelAnimationFrame(animFrame);
+    if (e.touches.length === 1) {
+      touchMode = 1; tLastX = e.touches[0].clientX; tLastY = e.touches[0].clientY;
+    } else if (e.touches.length === 2) {
+      touchMode = 2;
+      tLastDist = getTouchDist(e.touches[0], e.touches[1]);
+      tLastX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      tLastY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+    }
+  }, { passive:true });
+  mapSvg.addEventListener("touchmove", function(e) {
+    e.preventDefault();
+    if (touchMode === 1 && e.touches.length === 1) {
+      cam.tx += e.touches[0].clientX - tLastX; cam.ty += e.touches[0].clientY - tLastY;
+      tLastX = e.touches[0].clientX; tLastY = e.touches[0].clientY;
+      applyCam();
+    } else if (e.touches.length === 2) {
+      touchMode = 2;
+      const dist = getTouchDist(e.touches[0], e.touches[1]);
+      const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      const my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      const r = mapSvg.getBoundingClientRect();
+      if (tLastDist > 0) zoomAroundPoint(dist / tLastDist, mx - r.left, my - r.top);
+      cam.tx += mx - tLastX; cam.ty += my - tLastY;
+      tLastDist = dist; tLastX = mx; tLastY = my;
+      applyCam();
+    }
+  }, { passive:false });
+  mapSvg.addEventListener("touchend", function(e) {
+    if (e.touches.length === 1) { touchMode = 1; tLastX = e.touches[0].clientX; tLastY = e.touches[0].clientY; }
+    else if (e.touches.length === 0) { touchMode = 0; tLastDist = 0; }
+  });
+  mapSvg.addEventListener("touchcancel", function() { touchMode = 0; tLastDist = 0; });
+
+  document.getElementById("z-in").addEventListener("click", function() { zoomAroundPoint(1.28, (mapSvg.clientWidth||800)/2, (mapSvg.clientHeight||520)/2); });
+  document.getElementById("z-out").addEventListener("click", function() { zoomAroundPoint(0.78, (mapSvg.clientWidth||800)/2, (mapSvg.clientHeight||520)/2); });
+  document.getElementById("z-reset").addEventListener("click", function() { animateCameraToPreset(EVENTS[currentIndex].view); });
+
+  /* ============================================================================
+     7. UI RENDERING: MAP, BANNER, LEGEND, DETAIL CARD, LIST, TIMELINE & MODAL
+     ============================================================================ */
+  const ERA_NAMES = {
+    1880:{zh:"1871–1907 年：俾斯麥體系與列強結盟",en:"1871–1907: Bismarck & Alliance Building"},
+    1914:{zh:"1908–1918 年：四大帝國與一戰爆發",en:"1908–1918: Four Empires & First World War"},
+    1920:{zh:"1919–1929 年：凡爾賽體系、波蘭走廊與新民族國家",en:"1919–1929: Versailles & New Nation-States"},
+    1930:{zh:"1930–1937 年：經濟大衰退與極權危機",en:"1930–1937: Great Depression & Totalitarian Crises"},
+    1938:{zh:"1938–1944 年：軸心國擴張與二戰戰場",en:"1938–1944: Axis Expansion & WWII Theatres"},
+    1945:{zh:"1945 年：軸心國投降與戰後國際秩序",en:"1945: Axis Surrender & Post-War Order"}
+  };
+
+  function renderMap() {
+    const ev = EVENTS[currentIndex], snapYr = manualSnap || ev.snap, zh = currentLang === "zh";
+    const baseG = buildWorldBaseGroup(snapYr, ev.codes, ev.ov, true);
+    if (ev.sub && SUB_REGIONS[ev.sub]) baseG.appendChild(svgEl("path", { d:ringToPath(SUB_REGIONS[ev.sub], true), class:"subregion-flash" }));
+    baseG.appendChild(buildThematicLayer(ev));
+
+    tileCenter.innerHTML = ""; tileWest.innerHTML = ""; tileEast.innerHTML = "";
+    tileCenter.appendChild(baseG);
+    tileWest.appendChild(baseG.cloneNode(true));
+    tileEast.appendChild(baseG.cloneNode(true));
+
+    document.querySelectorAll(".era-chip").forEach(function(ch) {
+      ch.classList.toggle("active", parseInt(ch.dataset.snap, 10) === snapYr);
+    });
+    document.getElementById("map-banner").textContent = (zh ? "歷史國界：" : "Borders: ") + (ERA_NAMES[snapYr] ? (zh ? ERA_NAMES[snapYr].zh : ERA_NAMES[snapYr].en) : snapYr);
+
+    const leg = document.getElementById("map-legend");
+    let html = "<h4>" + (zh ? "地圖圖例" : "Map Legend") + "</h4>";
+    html += '<div class="legend-row"><span class="swatch swatch-flash"></span><span>' + (zh ? "涉事國家／閃動焦點地區" : "Active / Flashing Area") + "</span></div>";
+    if (snapYr <= 1914) {
+      html += '<div class="legend-row"><span class="swatch" style="background:#f2a65a"></span><span>' + (zh ? "德意志帝國" : "German Empire") + "</span></div>";
+      html += '<div class="legend-row"><span class="swatch" style="background:#b86b9e"></span><span>' + (zh ? "奧匈帝國" : "Austria-Hungary") + "</span></div>";
+      html += '<div class="legend-row"><span class="swatch" style="background:#4bb39a"></span><span>' + (zh ? "沙俄帝國" : "Russian Empire") + "</span></div>";
+      html += '<div class="legend-row"><span class="swatch" style="background:#dfb07a"></span><span>' + (zh ? "鄂圖曼帝國" : "Ottoman Empire") + "</span></div>";
+      if (ev.ov==="two_blocs"||ev.ov==="triple_alliance") html += '<div class="legend-row"><span class="line-sample" style="border-color:#2e7d32"></span><span>' + (zh ? "三國同盟 (1882)" : "Triple Alliance") + "</span></div>";
+      if (ev.ov==="two_blocs"||ev.ov==="franco_russian") html += '<div class="legend-row"><span class="line-sample" style="border-color:#e11d74"></span><span>' + (zh ? "三國協約 (1907)" : "Triple Entente") + "</span></div>";
+    } else if (snapYr === 1920) {
+      html += '<div class="legend-row"><span class="swatch" style="background:#f2a65a"></span><span>' + (zh ? "威瑪德國（含東普魯士）" : "Weimar Germany (incl. E. Prussia)") + "</span></div>";
+      html += '<div class="legend-row"><span class="swatch" style="background:#38a3dc"></span><span>' + (zh ? "東歐新興民族國家（波、捷、南等）" : "New Nation-States (PL, CZ, YU)") + "</span></div>";
+      if (ev.ov==="versailles") html += '<div class="legend-row"><span class="swatch" style="background:#b6d973"></span><span>' + (zh ? "萊茵河非軍事區" : "Demilitarized Rhineland") + "</span></div>";
+    } else if (ev.ov==="axis_west"||ev.ov==="barbarossa"||ev.ov==="pac_axis") {
+      html += '<div class="legend-row"><span class="swatch" style="background:#cde3a8"></span><span>' + (zh ? "軸心國勢力範圍" : "Axis Powers / Control") + "</span></div>";
+      html += '<div class="legend-row"><span class="swatch" style="background:#c5cbe8"></span><span>' + (zh ? "盟軍陣營" : "Allied Powers") + "</span></div>";
+      html += '<div class="legend-row"><span class="line-sample" style="border-color:#dc2626"></span><span>' + (zh ? "軸心國進攻路線" : "Axis Offensive") + "</span></div>";
+    } else if (ev.ov==="allied_eu"||ev.ov==="pac_allied") {
+      html += '<div class="legend-row"><span class="swatch" style="background:#f4c2d7"></span><span>' + (zh ? "盟軍反攻收復區" : "Allied Liberation / Advance") + "</span></div>";
+      html += '<div class="legend-row"><span class="line-sample" style="border-color:#1e3a8a"></span><span>' + (zh ? "盟軍反攻路線" : "Allied Counter-offensive") + "</span></div>";
+    } else {
+      html += '<div class="legend-row"><span class="swatch" style="background:#f4b460"></span><span>' + (zh ? "德國" : "Germany") + "</span></div>";
+      html += '<div class="legend-row"><span class="swatch" style="background:#d2e7b5"></span><span>' + (zh ? "意大利" : "Italy") + "</span></div>";
+      html += '<div class="legend-row"><span class="swatch" style="background:#8dd3c7"></span><span>' + (zh ? "蘇聯" : "USSR") + "</span></div>";
+    }
+    leg.innerHTML = html;
+    applyCam();
+  }
+
+  function renderDetail(ev) {
+    const zh = currentLang === "zh", m = NAT_META[ev.nat] || NAT_META.nat;
+    document.getElementById("d-year").textContent = zh ? ev.yz : ev.ye;
+    const natEl = document.getElementById("d-nature");
+    natEl.textContent = zh ? m.zh : m.en;
+    natEl.style.color = m.color; natEl.style.background = m.bg;
+    natEl.className = "nat-badge" + (quizMode ? " quiz-mask" : "");
+    natEl.onclick = function() { if (quizMode) natEl.classList.toggle("revealed"); };
+    document.getElementById("d-title").textContent = zh ? ev.nz : ev.ne;
+    document.getElementById("lbl-desc").textContent = zh ? "事件簡述：" : "Summary: ";
+    document.getElementById("d-desc").textContent = zh ? ev.dz : ev.de;
+    document.getElementById("lbl-impact").textContent = zh ? "如何引發／推動大戰：" : "How It Triggered / Drove War: ";
+    const impEl = document.getElementById("d-impact");
+    impEl.textContent = zh ? ev.iz : ev.ie;
+    impEl.className = quizMode ? "quiz-mask" : "";
+    impEl.onclick = function() { if (quizMode) impEl.classList.toggle("revealed"); };
+  }
+
+  function getFilteredIndices() {
+    const q = document.getElementById("search-input").value.trim().toLowerCase();
+    const partVal = document.getElementById("part-filter").value;
+    const natVal = document.getElementById("nat-filter").value;
+    const out = [];
+    for (let i = 0; i < EVENTS.length; i++) {
+      const ev = EVENTS[i], m = NAT_META[ev.nat] || NAT_META.nat;
+      if (partVal !== "all" && String(ev.part) !== partVal) continue;
+      if (natVal !== "__all__" && (!m.tags || !m.tags.includes(natVal))) continue;
+      if (q) {
+        const hay = [ev.yz, ev.ye, ev.nz, ev.ne, ev.dz, ev.de, ev.iz, ev.ie, ev.pz, ev.pe, m.zh, m.en].join(" ").toLowerCase();
+        if (!hay.includes(q)) continue;
+      }
+      out.push(i);
+    }
+    return out;
+  }
+
+  function handleFilterUpdate() {
+    const indices = getFilteredIndices();
+    if (indices.length > 0 && !indices.includes(currentIndex)) {
+      selectEvent(indices[0], true);
+    } else {
+      renderEventList();
+    }
+  }
+
+  function renderEventList() {
+    const listEl = document.getElementById("event-list"), indices = getFilteredIndices(), zh = currentLang === "zh";
+    document.getElementById("list-count").textContent = zh ? ("顯示 " + indices.length + " / " + EVENTS.length + " 項事件") : ("Showing " + indices.length + " / " + EVENTS.length + " Events");
+    listEl.innerHTML = "";
+    if (!indices.length) {
+      listEl.innerHTML = '<div style="padding:20px;text-align:center;color:#64748b;font-size:13px;">' + (zh ? "找不到符合條件的歷史事件" : "No matching historical events found") + "</div>";
+      return;
+    }
+    for (let k = 0; k < indices.length; k++) {
+      const idx = indices[k], ev = EVENTS[idx], m = NAT_META[ev.nat] || NAT_META.nat;
+      const item = document.createElement("div");
+      item.className = "ev-item" + (idx === currentIndex ? " active" : "");
+      item.innerHTML = '<div class="ev-yr">' + (zh ? ev.yz : ev.ye) + '</div><div class="ev-body"><div class="ev-name">' + (zh ? ev.nz : ev.ne) + '</div><div class="ev-sub">' + (zh ? m.zh : m.en) + "</div></div>";
+      item.addEventListener("click", (function(targetIdx) { return function() { selectEvent(targetIdx, true); }; })(idx));
+      listEl.appendChild(item);
+      if (idx === currentIndex) setTimeout(function() { item.scrollIntoView({ block:"nearest", behavior:"smooth" }); }, 30);
+    }
+  }
+
+  function selectEvent(idx, shouldFly) {
+    currentIndex = Math.max(0, Math.min(EVENTS.length - 1, idx));
+    manualSnap = null;
+    document.getElementById("tl-slider").value = currentIndex;
+    const ev = EVENTS[currentIndex];
+    renderDetail(ev);
+    renderEventList();
+    renderMap();
+    if (shouldFly !== false) animateCameraToPreset(ev.view);
+  }
+
+  function updateLanguageUI() {
+    const zh = currentLang === "zh";
+    document.getElementById("ui-title").textContent = zh ? "1871–1945 歐洲與兩次世界大戰互動平面地圖溫習" : "1871–1945 Europe & World Wars Interactive Map";
+    document.getElementById("search-input").placeholder = zh ? "搜尋年份或事件（如：1871 / 魯爾 / 慕尼黑）..." : "Search year or event (e.g. 1914 / Ruhr / Munich)...";
+    document.getElementById("btn-lang").textContent = zh ? "🌐 English" : "🌐 中文版";
+    document.getElementById("btn-compare").textContent = zh ? "⚖️ 一戰前後版圖對照" : "⚖️ 1914 vs 1920 Borders";
+    document.getElementById("btn-quiz").textContent = zh ? "🧠 自測模式" : "🧠 Quiz Mode";
+    document.getElementById("quiz-hint").textContent = zh ? "點擊模糊文字顯示答案" : "Click blurred text to reveal";
+    document.getElementById("btn-prev").textContent = zh ? "◀ 上一件事" : "◀ Prev";
+    document.getElementById("btn-next").textContent = zh ? "下一件事 ▶" : "Next ▶";
+    document.getElementById("btn-play").textContent = playTimer ? (zh ? "⏸ 暫停" : "⏸ Pause") : (zh ? "▶ 自動播放" : "▶ Auto Play");
+
+    const pf = document.getElementById("part-filter");
+    pf.options[0].text = zh ? "全部時期 (1871–1945)" : "All Eras (1871–1945)";
+    pf.options[1].text = zh ? "一戰背景與經過 (1871–1918)" : "WWI Background & Course (1871–1918)";
+    pf.options[2].text = zh ? "兩戰之間與二戰 (1919–1945)" : "Interwar & WWII (1919–1945)";
+
+    const nf = document.getElementById("nat-filter"), oldN = nf.value || "__all__";
+    nf.innerHTML = '<option value="__all__">' + (zh ? "全部事件性質" : "All Natures") + "</option>";
+    SINGLE_NATURE_KEYS.forEach(function(k) {
+      const opt = document.createElement("option");
+      opt.value = k; opt.textContent = zh ? NAT_META[k].zh : NAT_META[k].en;
+      nf.appendChild(opt);
+    });
+    nf.value = SINGLE_NATURE_KEYS.includes(oldN) ? oldN : "__all__";
+
+    const chips = { "chip-1880":["1871–1907 俾斯麥與結盟期","1871–1907 Alliances"], "chip-1914":["1908–1918 一戰前四大帝國","1908–1918 Four Empires"], "chip-1920":["1919–1929 凡爾賽與新民族國家","1919–1929 Versailles"], "chip-1930":["1930–1937 經濟衰退與危機","1930–1937 Depression"], "chip-1938":["1938–1944 極權擴張與二戰","1938–1944 WWII"], "chip-1945":["1945 二戰結束與戰後秩序","1945 Post-War"] };
+    Object.keys(chips).forEach(function(id) { document.getElementById(id).textContent = zh ? chips[id][0] : chips[id][1]; });
+    renderDetail(EVENTS[currentIndex]);
+    renderEventList();
+    renderMap();
+  }
+
+  /* Comparison Modal (1914 vs 1920) */
+  function drawComparePanel(svgElNode, snapYr, labelsArr) {
+    svgElNode.innerHTML = "";
+    const w = 480, h = 300;
+    svgElNode.setAttribute("viewBox", "0 0 " + w + " " + h);
+    svgElNode.appendChild(svgEl("rect", { width:w, height:h, fill:"url(#ocean-waves)" }));
+    const tl = projectLL(-6, 65), br = projectLL(38, 36);
+    const scale = Math.min(w / (br.x - tl.x), h / (br.y - tl.y)) * 0.94;
+    const tx = w / 2 - ((tl.x + br.x) / 2) * scale, ty = h / 2 - ((tl.y + br.y) / 2) * scale;
+    const wrapG = svgEl("g", { transform:"translate("+tx.toFixed(1)+","+ty.toFixed(1)+") scale("+scale.toFixed(4)+")" });
+    wrapG.appendChild(buildWorldBaseGroup(snapYr, [], "", false));
+    svgElNode.appendChild(wrapG);
+    const lblG = svgEl("g"), zh = currentLang === "zh";
+    labelsArr.forEach(function(lb) {
+      const p = projectLL(lb.lon, lb.lat), sx = p.x * scale + tx, sy = p.y * scale + ty;
+      if (sx < 15 || sx > w - 15 || sy < 12 || sy > h - 12) return;
+      const t = svgEl("text", { x:sx.toFixed(1), y:sy.toFixed(1), class:"scr-country-label", "font-size":lb.fs+"px" });
+      t.textContent = zh ? lb.zh : lb.en; lblG.appendChild(t);
+    });
+    svgElNode.appendChild(lblG);
+  }
+
+  document.getElementById("btn-compare").addEventListener("click", function() {
+    const zh = currentLang === "zh";
+    document.getElementById("cmp-head-title").textContent = zh ? "第一次世界大戰前後歐洲版圖的轉變（1914 四大帝國 vs 1920 東歐新民族國家）" : "European Borders Before and After WWI (1914 vs 1920)";
+    document.getElementById("cmp-t1").textContent = zh ? "第一次世界大戰前（1914 年）" : "Before WWI (1914)";
+    document.getElementById("cmp-t2").textContent = zh ? "第一次世界大戰後（1920 年）" : "After WWI (1920)";
+    document.getElementById("cmp-notes").innerHTML = zh
+      ? "<strong>應試重點：</strong>① <strong>四大傳統帝國解體</strong>：德意志帝國、奧匈帝國、沙俄帝國、鄂圖曼帝國瓦解。② <strong>東歐新民族國家出現</strong>：芬蘭、愛沙尼亞、拉脫維亞、立陶宛、波蘭、捷克斯洛伐克、奧地利、匈牙利、南斯拉夫。③ <strong>波蘭走廊</strong>將德國本土與<strong>東普魯士</strong>分隔，成為二戰伏線。"
+      : "<strong>HKDSE Key Points:</strong> ① <strong>Four empires collapsed</strong> (Germany, Austria-Hungary, Russia, Ottoman). ② <strong>New nation-states</strong> emerged in Eastern Europe (Finland, Baltic states, Poland, Czechoslovakia, Yugoslavia). ③ The <strong>Polish Corridor</strong> separated East Prussia from Germany, sowing future tensions.";
+    drawComparePanel(document.getElementById("cmp-svg-1914"), 1914, [
+      {lon:11.4,lat:51.2,fs:11.5,zh:"德意志帝國",en:"German Empire"},{lon:17.2,lat:47.4,fs:11.5,zh:"奧匈帝國",en:"Austria-Hungary"},
+      {lon:30.5,lat:54.5,fs:12,zh:"沙俄帝國",en:"Russian Empire"},{lon:32.5,lat:39.2,fs:10.5,zh:"鄂圖曼帝國",en:"Ottoman Empire"},
+      {lon:2.2,lat:46.6,fs:10.5,zh:"法國",en:"France"},{lon:12.6,lat:42.7,fs:10,zh:"意大利",en:"Italy"}
+    ]);
+    drawComparePanel(document.getElementById("cmp-svg-1920"), 1920, [
+      {lon:10.6,lat:51.1,fs:10.5,zh:"德國",en:"Germany"},{lon:21.0,lat:54.1,fs:8.5,zh:"東普魯士",en:"E. Prussia"},
+      {lon:20.6,lat:51.8,fs:10.5,zh:"波蘭",en:"Poland"},{lon:15.6,lat:49.55,fs:9.5,zh:"捷克斯洛伐克",en:"Czechoslovakia"},
+      {lon:14.2,lat:47.45,fs:8.5,zh:"奧地利",en:"Austria"},{lon:19.4,lat:47.05,fs:8.5,zh:"匈牙利",en:"Hungary"},
+      {lon:18.6,lat:44.0,fs:9.5,zh:"南斯拉夫",en:"Yugoslavia"},{lon:26.2,lat:62.5,fs:9.5,zh:"芬蘭",en:"Finland"},
+      {lon:34.0,lat:54.5,fs:11,zh:"蘇俄",en:"Russia"}
+    ]);
+    document.getElementById("cmp-modal").classList.add("open");
+  });
+  document.getElementById("cmp-close").addEventListener("click", function() { document.getElementById("cmp-modal").classList.remove("open"); });
+  document.getElementById("cmp-modal").addEventListener("click", function(e) { if (e.target.id === "cmp-modal") e.target.classList.remove("open"); });
+
+  /* Event Listeners */
+  document.querySelectorAll(".era-chip").forEach(function(ch) {
+    ch.addEventListener("click", function() { manualSnap = parseInt(ch.dataset.snap, 10); renderMap(); });
+  });
+  document.getElementById("tl-slider").addEventListener("input", function(e) { selectEvent(parseInt(e.target.value, 10), true); });
+  document.getElementById("btn-prev").addEventListener("click", function() { if (currentIndex > 0) selectEvent(currentIndex - 1, true); });
+  document.getElementById("btn-next").addEventListener("click", function() { if (currentIndex < EVENTS.length - 1) selectEvent(currentIndex + 1, true); });
+  document.getElementById("btn-play").addEventListener("click", function() {
+    const zh = currentLang === "zh";
+    if (playTimer) {
+      clearInterval(playTimer); playTimer = null;
+      document.getElementById("btn-play").textContent = zh ? "▶ 自動播放" : "▶ Auto Play";
+    } else {
+      document.getElementById("btn-play").textContent = zh ? "⏸ 暫停" : "⏸ Pause";
+      playTimer = setInterval(function() { selectEvent((currentIndex + 1) % EVENTS.length, true); }, 2600);
+    }
+  });
+  document.getElementById("search-input").addEventListener("input", function(e) {
+    document.getElementById("clear-search").style.display = e.target.value ? "block" : "none";
+    handleFilterUpdate();
+  });
+  document.getElementById("clear-search").addEventListener("click", function() {
+    document.getElementById("search-input").value = "";
+    document.getElementById("clear-search").style.display = "none";
+    renderEventList();
+  });
+  document.getElementById("part-filter").addEventListener("change", handleFilterUpdate);
+  document.getElementById("nat-filter").addEventListener("change", handleFilterUpdate);
+  document.getElementById("btn-quiz").addEventListener("click", function() {
+    quizMode = !quizMode;
+    document.getElementById("btn-quiz").classList.toggle("active", quizMode);
+    document.getElementById("quiz-hint").style.display = quizMode ? "inline" : "none";
+    renderDetail(EVENTS[currentIndex]);
+  });
+  document.getElementById("btn-lang").addEventListener("click", function() {
+    currentLang = currentLang === "zh" ? "en" : "zh";
+    updateLanguageUI();
+  });
+
+  window.addEventListener("resize", function() { applyCam(); });
+
+  /* Background Load 1:50m Natural Earth TopoJSON (Zero blocking, instant offline startup) */
+  function loadExternalMapData() {
+    fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json")
+      .then(function(res) { return res.ok ? res.json() : null; })
+      .then(function(data) {
+        if (data && data.objects && data.objects.countries) {
+          topoWorld = data;
+          renderMap();
+          document.getElementById("map-status").textContent = currentLang === "zh"
+            ? "1:50m 精細歷史國界已載入（支援滑鼠／iPad 循環拖曳與雙指縮放）"
+            : "1:50m Historical Borders Ready (Mouse & iPad Touch Supported)";
+        }
+      })
+      .catch(function() { /* Graceful offline fallback already rendered */ });
+  }
+
+  updateLanguageUI();
+  selectEvent(1, false);
+  setTimeout(function() { animateCameraToPreset(EVENTS[1].view); }, 60);
+  loadExternalMapData();
+})();
+</script>
+</body>
+</html>
